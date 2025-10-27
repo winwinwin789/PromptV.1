@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- เปลี่ยนชื่อ Title ตรงนี้ -->
+    <title>Gemini Prompt Studio โดยOnlineInfinity</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+    <script type="module">
+        // Import necessary Firebase functions
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, query, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Best Practice: Use the environment-provided Firebase config ---
+        // This setup expects your hosting environment (like Firebase Hosting)
+        // to inject these global variables.
+        // --- เริ่มวางโค้ดตรงนี้ ---
+
+// Hardcoded fallback configuration if environment variables are not available
+const FALLBACK_FIREBASE_CONFIG = {  apiKey: "AIzaSyCdngmxcGbtFtBc0DbMlkG0eEXCg3UfTdQ",  authDomain: "gemini-prompt-studio-v6.firebaseapp.com",  projectId: "gemini-prompt-studio-v6",  storageBucket: "gemini-prompt-studio-v6.firebasestorage.app",  messagingSenderId: "1079168820283",  appId: "1:1079168820283:web:2c56b905899c6f1207681e"};
+const FALLBACK_APP_ID = 'gemini-prompt-studio-desktop';
+
+// Use global environment variables (__firebase_config and __app_id) if available
+const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+    ? JSON.parse(__firebase_config)
+    : FALLBACK_FIREBASE_CONFIG;
+
+const appId = (typeof __app_id !== 'undefined' && __app_id)
+    ? __app_id
+    : FALLBACK_APP_ID;
+
+// --- สิ้นสุดโค้ดที่จะวาง ---
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Make the necessary objects and functions available globally for the main script.
+        // This is a common pattern for single-file vanilla JS applications.
+        window.firebaseServices = {
+            auth,
+            db,
+            doc,
+            getDoc,
+            setDoc,
+            deleteDoc,
+            collection,
+            query,
+            getDocs,
+            signInAnonymously,
+            onAuthStateChanged,
+            appId
+        };
+        // Signal that Firebase is ready to be used by the main script.
+        window.firebaseReady = true;
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Kanit', sans-serif;
+            background-color: #f0f2f5;
+        }
+        .tab-button, .mode-button {
+            transition: all 0.3s ease;
+        }
+        .tab-button.active, .mode-button.active {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .tab-button.active {
+            border-bottom-width: 4px;
+            border-color: #312e81;
+        }
+        .form-select, .form-input, .form-textarea {
+            background-color: #ffffff;
+            border: 1px solid #d1d5db;
+            border-radius: 0.375rem;
+            padding: 0.5rem 0.75rem;
+            width: 100%;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .form-textarea {
+            resize: none;
+            overflow-y: hidden;
+            min-height: 42px; /* Set a minimum height */
+        }
+        .form-select:focus, .form-input:focus, .form-textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .asset-item {
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            padding: 0.75rem;
+            background-color: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .asset-item:active {
+            cursor: grabbing;
+        }
+        .asset-item .handle {
+            margin-right: 0.75rem;
+            color: #9ca3af;
+        }
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            transition: background-color 0.2s, opacity 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #4b5563;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background-color: #dc2626;
+        }
+        .btn-icon {
+            background: none;
+            border: none;
+            color: #6b7280;
+            transition: color 0.2s;
+            padding: 0.5rem;
+        }
+        .btn-icon:hover {
+            color: #111827;
+        }
+        .modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .modal-content {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            width: 90%;
+            max-width: 48rem;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+    <div id="app" class="min-h-screen p-4 lg:p-8">
+        <header class="mb-8 text-center">
+            <div class="flex justify-center items-center gap-4">
+                <!-- 
+                  แก้ไข: เปลี่ยน src จาก placeholder
+                  เป็น URL รูปภาพจริงของคุณ
+                -->
+                <img src="https://i.postimg.cc/p9M6fyyh/Online-Infinity.png" alt="OnlineInfinity Logo" class="h-16 w-16 rounded-full object-cover border-2 border-indigo-200 shadow-lg">
+                <div>
+                    <!-- H1 เปลี่ยนเป็น Gemini Prompt Studio -->
+                    <h1 class="text-4xl font-bold text-gray-900">Gemini Prompt Studio</h1>
+                    <!-- เพิ่มชื่อเจ้าของใหม่ -->
+                    <p class="text-lg text-gray-600 mt-1 text-left">โดยOnlineInfinity</p>
+                    <p class="text-sm text-gray-400 mt-1 text-left">กำกับภาพ และ วีดีโอ แบบมืออาชีพ</p>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <aside class="lg:col-span-3">
+                <div class="card">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2">1. จัดการทรัพยากร (Assets)</h2>
+
+                    <div id="character-manager">
+                        <h3 class="text-lg font-semibold mb-3"><i class="fas fa-users mr-2"></i>คลังตัวละคร</h3>
+                        <div id="character-list" class="mb-4"></div>
+                        <button id="add-character-btn" class="btn btn-primary w-full"><i class="fas fa-plus mr-2"></i>เพิ่มตัวละครใหม่</button>
+                    </div>
+
+                    <hr class="my-6">
+
+                    <div id="environment-manager">
+                        <h3 class="text-lg font-semibold mb-3"><i class="fas fa-map-marked-alt mr-2"></i>คลังสถานที่</h3>
+                         <div id="environment-list" class="mb-4"></div>
+                        <button id="add-environment-btn" class="btn btn-primary w-full"><i class="fas fa-plus mr-2"></i>เพิ่มสถานที่ใหม่</button>
+                    </div>
+
+                    <hr class="my-6">
+
+                    <div id="preset-manager">
+                        <h3 class="text-lg font-semibold mb-3"><i class="fas fa-save mr-2"></i>จัดการ Preset ตัวละคร</h3>
+                        <textarea id="preset-name-input" placeholder="ชื่อ Preset ตัวละคร..." class="form-textarea mb-2" rows="1"></textarea>
+                        <button id="save-preset-btn" class="btn btn-secondary w-full mb-2"><i class="fas fa-save mr-2"></i>บันทึกชุดตัวละคร</button>
+                        <select id="load-preset-select" class="form-select"></select>
+                    </div>
+                    <hr class="my-6">
+                    <div id="project-manager">
+                        <h3 class="text-lg font-semibold mb-3"><i class="fas fa-folder-open mr-2"></i>จัดการโปรเจกต์</h3>
+
+                        <label for="project-name-input" class="font-semibold block mb-1 text-sm text-gray-600">ชื่อไฟล์ (สำหรับบันทึก)</label>
+                        <input type="text" id="project-name-input" placeholder="ชื่อไฟล์..." class="form-input mb-4" value="My_Gemini_Prompt">
+
+                        <!-- ปุ่ม Save Project ถูกเปลี่ยนเป็น Download JSON -->
+                        <button id="save-project-btn" class="btn btn-primary w-full mb-3"><i class="fas fa-file-download mr-2"></i>ดาวน์โหลดเป็น JSON</button>
+
+                        <!-- Load JSON File Input (ใหม่) -->
+                        <label for="load-json-input" class="font-semibold block mb-2 text-sm text-gray-600 border-t pt-3 mt-3">โหลดโปรเจกต์จาก JSON File</label>
+                        <input type="file" id="load-json-input" class="form-input mb-4 p-1 text-sm cursor-pointer border-dashed border-2" accept=".json">
+
+                        <button id="save-draft-btn" class="btn btn-secondary w-full"><i class="fas fa-save mr-2"></i>บันทึกฉบับร่าง (Save Draft)</button>
+                        <p id="user-id-display" class="text-xs text-gray-400 mt-2 text-center break-all"></p>
+                    </div>
+                </div>
+            </aside>
+            <main class="lg:col-span-5">
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold">2. ตัวสร้างสรรค์ (Composer)</h2>
+                            <div class="flex rounded-lg p-1 bg-gray-200">
+                               <button id="mode-video-btn" class="mode-button active px-3 py-1 text-sm font-semibold rounded-md">🎬 วิดีโอ</button>
+                               <button id="mode-image-btn" class="mode-button px-3 py-1 text-sm font-semibold rounded-md">🖼️ รูปภาพ</button>
+                            </div>
+                    </div>
+
+                    <div class="flex border-b mb-4 overflow-x-auto">
+                        <button data-tab="tab-core" class="tab-button active flex-shrink-0 py-2 px-4 font-semibold">แก่น</button>
+                        <button id="dialogue-tab-btn" data-tab="tab-dialogue" class="tab-button flex-shrink-0 py-2 px-4 font-semibold">บทสนทนา</button>
+                        <button data-tab="tab-env" data-tab="tab-env" class="tab-button flex-shrink-0 py-2 px-4 font-semibold">สิ่งแวดล้อม</button>
+                        <button data-tab="tab-style" class="tab-button flex-shrink-0 py-2 px-4 font-semibold">สไตล์</button>
+                        <button data-tab="tab-cine" class="tab-button flex-shrink-0 py-2 px-4 font-semibold">กำกับภาพ</button>
+                        <button data-tab="tab-finish" class="tab-button flex-shrink-0 py-2 px-4 font-semibold">เก็บรายละเอียด</button>
+                    </div>
+                    <div id="tab-content" class="space-y-6">
+                        <div id="tab-core" class="tab-pane active space-y-4">
+                            <div>
+                                <label class="font-semibold block mb-2">ตัวละครและการกระทำในฉาก</label>
+                                <div id="scene-characters-list" class="space-y-3"></div>
+                                <button id="add-character-to-scene-btn" class="btn btn-secondary btn-sm mt-3"><i class="fas fa-plus mr-2"></i>เลือกตัวละครเข้าฉาก</button>
+                            </div>
+                             <hr id="action-sequence-divider" class="my-4">
+                            <div id="action-sequence-section">
+                                <label class="font-semibold block mb-2">ลำดับเหตุการณ์ในฉาก (Action Sequence)</label>
+                                <div id="action-sequence-list" class="space-y-2"></div>
+                                <button id="add-action-step-btn" class="btn btn-secondary btn-sm mt-2"><i class="fas fa-plus mr-2"></i>เพิ่มขั้นตอน</button>
+                            </div>
+                        </div>
+                        <div id="tab-dialogue" class="tab-pane hidden space-y-4">
+                            <div class="flex items-center">
+                                <input type="checkbox" id="enable-dialogue-toggle" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                                <label for="enable-dialogue-toggle" class="ml-2 block font-semibold text-gray-900">มีบทสนทนาในฉากนี้</label>
+                            </div>
+                            <div id="dialogue-section" class="hidden">
+                                <div id="dialogue-list" class="space-y-4"></div>
+                                <button id="add-dialogue-btn" class="btn btn-secondary btn-sm mt-3"><i class="fas fa-plus mr-2"></i>เพิ่มบทพูด</button>
+                            </div>
+                        </div>
+                        <div id="tab-env" class="tab-pane hidden space-y-4">
+                            <div>
+                                <label for="location-select" class="font-semibold block mb-1">สถานที่ (Location)</label>
+                                <select id="location-select" class="form-select"></select>
+                                <textarea id="location-input" class="form-textarea mt-2" placeholder="หรือพิมพ์สถานที่เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="atmosphere-select" class="font-semibold block mb-1">บรรยากาศ (Atmosphere)</label>
+                                <select id="atmosphere-select" class="form-select"></select>
+                                <textarea id="atmosphere-input" class="form-textarea mt-2" placeholder="หรือพิมพ์บรรยากาศเพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                             <div>
+                                <label for="time-of-day-select" class="font-semibold block mb-1">ช่วงเวลา (Time of Day)</label>
+                                <select id="time-of-day-select" class="form-select"></select>
+                                <textarea id="time-of-day-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="weather-select" class="font-semibold block mb-1">สภาพอากาศ (Weather)</label>
+                                <select id="weather-select" class="form-select"></select>
+                                <textarea id="weather-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                        </div>
+                        <div id="tab-style" class="tab-pane hidden space-y-4">
+                              <div>
+                                <label for="media-type-select" class="font-semibold block mb-1">ประเภท (Type)</label>
+                                <select id="media-type-select" class="form-select"></select>
+                            </div>
+                              <div>
+                                <label for="genre-select" class="font-semibold block mb-1">แนว (Genre)</label>
+                                <select id="genre-select" class="form-select"></select>
+                            </div>
+                              <div>
+                                <label for="style-select" class="font-semibold block mb-1">สไตล์ภาพ (Art Style)</label>
+                                <select id="style-select" class="form-select"></select>
+                            </div>
+                              <div>
+                                <label for="style-input" class="font-semibold block mb-1">ประเภท/สไตล์เพิ่มเติม</label>
+                                <textarea id="style-input" class="form-textarea" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                              <div>
+                                <label for="mood-tone-select" class="font-semibold block mb-1">อารมณ์และโทนสี</label>
+                                <select id="mood-tone-select" class="form-select"></select>
+                                <textarea id="mood-tone-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="lighting-select" class="font-semibold block mb-1">การจัดแสง</label>
+                                <select id="lighting-select" class="form-select"></select>
+                                <textarea id="lighting-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                        </div>
+                        <div id="tab-cine" class="tab-pane hidden space-y-4">
+                              <div>
+                                <label for="shot-type-select" class="font-semibold block mb-1">ขนาดภาพ</label>
+                                <select id="shot-type-select" class="form-select"></select>
+                                <textarea id="shot-type-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                                <p id="shot-type-warning" class="text-red-500 text-xs mt-1 hidden"></p>
+                            </div>
+                            <div>
+                                <label for="lens-type-select" class="font-semibold block mb-1">ประเภทเลนส์</label>
+                                <select id="lens-type-select" class="form-select"></select>
+                                 <textarea id="lens-type-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="camera-angle-select" class="font-semibold block mb-1">มุมกล้อง</label>
+                                <select id="camera-angle-select" class="form-select"></select>
+                                <textarea id="camera-angle-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div id="camera-movement-section">
+                                <label for="camera-movement-select" class="font-semibold block mb-1">การเคลื่อนกล้อง (เลือก 1 อย่าง)</label>
+                                <select id="camera-movement-select" class="form-select"></select>
+                                <textarea id="camera-movement-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                        </div>
+                        <div id="tab-finish" class="tab-pane hidden space-y-4">
+                            <div>
+                                <label for="visual-fx-select" class="font-semibold block mb-1">เอฟเฟกต์ภาพ (Visual FX)</label>
+                                <select id="visual-fx-select" class="form-select"></select>
+                                <textarea id="visual-fx-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เอฟเฟกต์เพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div id="sound-design-section">
+                                <label for="sound-design-select" class="font-semibold block mb-1">การออกแบบเสียง (Sound Design)</label>
+                                <select id="sound-design-select" class="form-select"></select>
+                                <textarea id="sound-design-input" class="form-textarea mt-2" placeholder="หรือพิมพ์เสียงเพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="negative-prompt-input" class="font-semibold block mb-1">Negative Prompt (สิ่งที่ไม่ต้องการ)</label>
+                                <textarea id="negative-prompt-input" class="form-textarea" placeholder="เช่น blurry, cartoon, ugly..." rows="1"></textarea>
+                            </div>
+                            <div>
+                                <label for="hard-rules-input" class="font-semibold block mb-1">กฎเหล็ก / คำสั่งบังคับ (Hard Rules)</label>
+                                <textarea id="hard-rules-input" class="form-textarea" rows="3" placeholder="เช่น กล้องต้อง OTS ตลอด, ห้ามเห็นใบหน้าตัวละครหลัก..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            <aside class="lg:col-span-4">
+                <div class="card sticky top-8">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2">3. ผลลัพธ์ & ส่งออก</h2>
+
+                    <div id="current-project-display" class="mb-4 text-center p-2 bg-gray-100 rounded-lg">
+                        <span class="text-sm text-gray-500">โปรเจกต์ปัจจุบัน:</span>
+                        <h3 id="current-project-name" class="text-lg font-semibold text-indigo-600">ฉบับร่าง (Unsaved)</h3>
+                    </div>
+
+                    <div class="mb-4">
+                        <h3 class="text-lg font-semibold mb-2">Prompt Preview</h3>
+                        <div id="prompt-preview" class="p-4 bg-gray-100 rounded-md h-64 overflow-y-auto text-sm"></div>
+                    </div>
+                    <div id="safety-check-section" class="mb-4 p-3 rounded-lg flex items-start gap-3">
+                        <i id="safety-icon" class="fas fa-check-circle mt-1"></i>
+                        <div id="safety-message"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4 text-sm">
+                        <button id="copy-prompt-btn" class="btn btn-primary"><i class="fas fa-copy mr-2"></i>คัดลอก</button>
+                        <button id="export-text-btn" class="btn btn-secondary"><i class="fas fa-file-alt mr-2"></i>Text</button>
+                        <button id="export-json-btn" class="btn btn-secondary"><i class="fas fa-code mr-2"></i>JSON</button>
+                    </div>
+
+                    <hr class="my-6">
+
+                    <div>
+                            <h3 class="text-lg font-semibold mb-3">Project Settings</h3>
+                            <div id="video-settings-section" class="grid grid-cols-3 gap-3 text-sm">
+                                <div>
+                                     <label for="duration-input" class="font-semibold block mb-1">Duration (s)</label>
+                                     <input type="number" id="duration-input" value="8" class="form-input">
+                                </div>
+                                <div>
+                                     <label for="fps-input" class="font-semibold block mb-1">FPS</label>
+                                     <input type="number" id="fps-input" value="24" class="form-input">
+                                </div>
+                                <div>
+                                     <label for="aspect-ratio-select" class="font-semibold block mb-1">Aspect Ratio</label>
+                                     <select id="aspect-ratio-select" class="form-select">
+                                         <option>16:9</option>
+                                         <option>9:16</option>
+                                         <option>1:1</option>
+                                         <option>4:3</option>
+                                         <option>21:9</option>
+                                     </select>
+                                </div>
+                            </div>
+                            <div id="image-settings-section" class="hidden grid grid-cols-3 gap-3 text-sm">
+                                <div>
+                                     <label for="aspect-ratio-image-select" class="font-semibold block mb-1">Aspect Ratio</label>
+                                     <select id="aspect-ratio-image-select" class="form-select">
+                                         <option>16:9</option>
+                                         <option>9:16</option>
+                                         <option>1:1</option>
+                                         <option>4:3</option>
+                                         <option>21:9</option>
+                                     </select>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                 <label for="quality-select" class="font-semibold block mb-1">Quality</label>
+                                 <select id="quality-select" class="form-select text-sm"></select>
+                                 <textarea id="quality-custom-input" class="form-textarea text-sm mt-2" placeholder="หรือพิมพ์คุณภาพเพิ่มเติม..." rows="1"></textarea>
+                            </div>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </div>
+    <div id="character-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <form id="character-form" class="p-6">
+                <h2 id="character-modal-title" class="text-2xl font-bold mb-4"></h2>
+                <input type="hidden" id="char-id-input">
+                <input type="hidden" id="char-index-input">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label for="char-name-input" class="font-semibold block mb-1">ชื่อ (Name)</label>
+                        <textarea id="char-name-input" class="form-textarea" required rows="1" placeholder="เช่น 'หญิงสาว', 'สุนัขหุ่นยนต์'"></textarea>
+                    </div>
+                    <div>
+                        <label for="char-token-input" class="font-semibold block mb-1">Token (สำหรับ AI)</label>
+                        <textarea id="char-token-input" class="form-textarea" placeholder="เช่น [CYBER_GIRL]" rows="1"></textarea>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label for="character-type-select" class="font-semibold block mb-1">ประเภทตัวละคร</label>
+                    <select id="character-type-select" class="form-select">
+                        <option value="human">บุคคล</option>
+                        <option value="non-human">สิ่งของ/สัตว์/อื่นๆ</option>
+                    </select>
+                </div>
+
+                <div id="human-character-fields">
+                    <div class="mb-6">
+                        <h3 class="text-lg font-bold border-b pb-2 mb-3">ลักษณะโดยรวม</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+                            <div>
+                                <label for="char-overall-appearance" class="font-semibold block mb-1 text-sm text-gray-600">ลักษณะตัวละคร</label>
+                                <textarea id="char-overall-appearance" class="form-textarea" rows="2" placeholder="มนุษย์หญิงวัยรุ่นตอนปลาย เชื้อสายเอเชีย ใบหน้าคมคาย แต่ยังดูอ่อนเยาว์"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-facialShape" class="font-semibold block mb-1 text-sm text-gray-600">ลักษณะใบหน้า</label>
+                                <textarea id="char-overall-facialShape" class="form-textarea" rows="2" placeholder="ใบหน้ากลม, รูปไข่, แก้มตอบ, คางแหลม"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-expression" class="font-semibold block mb-1 text-sm text-gray-600">สีหน้า</label>
+                                <textarea id="char-overall-expression" class="form-textarea" rows="2" placeholder="แสดงออกจริงจัง มีความมั่นใจ สดใส"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-age" class="font-semibold block mb-1 text-sm text-gray-600">อายุ</label>
+                                <textarea id="char-overall-age" class="form-textarea" rows="1" placeholder="25 ปี"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-height" class="font-semibold block mb-1 text-sm text-gray-600">ความสูง</label>
+                                <textarea id="char-overall-height" class="form-textarea" rows="1" placeholder="175 ซม."></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-bodyShape" class="font-semibold block mb-1 text-sm text-gray-600">รูปร่าง</label>
+                                <textarea id="char-overall-bodyShape" class="form-textarea" rows="1" placeholder="รูปร่างคล่องแคล่วเหมือนนักกีฬา หุ่นดีสมส่วน หน้าอกปานกลาง"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-skinColor" class="font-semibold block mb-1 text-sm text-gray-600">สีผิว</label>
+                                <textarea id="char-overall-skinColor" class="form-textarea" rows="1" placeholder="ผิวธรรมชาติ ขาวอมชมพู มีเลือดฝาด"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-hairStyle" class="font-semibold block mb-1 text-sm text-gray-600">ทรงผม</label>
+                                <textarea id="char-overall-hairStyle" class="form-textarea" rows="1" placeholder="ผมจริงสีชมพูนีออน ปลายซอยบางเป็นชั้น"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-eyebrows" class="font-semibold block mb-1 text-sm text-gray-600">คิ้ว</label>
+                                <textarea id="char-overall-eyebrows" class="form-textarea" rows="1" placeholder="คิ้วจริง หนา ดกเป็นธรรมชาติ สีเดียวกับผม"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-eyes" class="font-semibold block mb-1 text-sm text-gray-600">ตา</label>
+                                <textarea id="char-overall-eyes" class="form-textarea" rows="1" placeholder="ดวงตาชัดเจนแบบมนุษย์ ม่านตาสีม่วงอ่อน มีแววตาสื่ออารมณ์"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-nose" class="font-semibold block mb-1 text-sm text-gray-600">จมูก</label>
+                                <textarea id="char-overall-nose" class="form-textarea" rows="1" placeholder="เล็ก คมเป็นสัน"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-overall-lips" class="font-semibold block mb-1 text-sm text-gray-600">ริมฝีปาก</label>
+                                <textarea id="char-overall-lips" class="form-textarea" rows="1" placeholder="ริมฝีปากมนุษย์ธรรมชาติ ไม่มีข้อต่อหรือรอยเชื่อม"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="text-lg font-bold border-b pb-2 mb-3">เสื้อผ้า เครื่องแต่งกาย</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+                            <div>
+                                <label for="char-clothing-outerwear" class="font-semibold block mb-1 text-sm text-gray-600">เสื้อตัวนอก</label>
+                                <textarea id="char-clothing-outerwear" class="form-textarea" rows="2" placeholder="แจ็กเก็ตเทคโนโลยีสูง สีดำ-เทา มีลวดลายวงจรสีชมพู/น้ำเงินเรืองแสง"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-clothing-innerwear" class="font-semibold block mb-1 text-sm text-gray-600">เสื้อด้านใน</label>
+                                <textarea id="char-clothing-innerwear" class="form-textarea" rows="2" placeholder="เสื้อเกราะบางๆ เข้ารูป สีเทาด้าน มีแถบไฟเล็กๆ"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-clothing-pants" class="font-semibold block mb-1 text-sm text-gray-600">กางเกง</label>
+                                <textarea id="char-clothing-pants" class="form-textarea" rows="1" placeholder="กางเกงยุทธวิธีสไตล์ทหารไซเบอร์ มีเส้นเรืองแสง"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-clothing-shoes" class="font-semibold block mb-1 text-sm text-gray-600">รองเท้า</label>
+                                <textarea id="char-clothing-shoes" class="form-textarea" rows="1" placeholder="รองเท้าทหารไซเบอร์ ส้นสูงเล็กน้อย พื้นเรืองแสง"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold border-b pb-2 mb-3">อุปกรณ์เสริม</h3>
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-3">
+                            <div>
+                                <label for="char-accessories-wristDevice" class="font-semibold block mb-1 text-sm text-gray-600">อุปกรณ์ข้อมือ</label>
+                                <textarea id="char-accessories-wristDevice" class="form-textarea" rows="2" placeholder="หน้าจอแสดงผลโปร่งแสงโฮโลแกรมบนข้อมือซ้าย"></textarea>
+                            </div>
+                             <div>
+                                <label for="char-accessories-glasses" class="font-semibold block mb-1 text-sm text-gray-600">แว่นตา</label>
+                                <textarea id="char-accessories-glasses" class="form-textarea" rows="2" placeholder="อุปกรณ์ VR สวมบนหน้าผากแบบถอดได้ มีข้อมูลเรืองแสง"></textarea>
+                            </div>
+                            <div>
+                                <label for="char-accessories-gloves" class="font-semibold block mb-1 text-sm text-gray-600">ถุงมือ</label>
+                                <textarea id="char-accessories-gloves" class="form-textarea" rows="1" placeholder="ถุงมือหนังแบบเปิดปลายนิ้ว มีเซ็นเซอร์ขนาดเล็ก"></textarea>
+                            </div>
+                             <div>
+                                <label for="char-accessories-tools" class="font-semibold block mb-1 text-sm text-gray-600">เครื่องมือ/อาวุธ</label>
+                                <textarea id="char-accessories-tools" class="form-textarea" rows="1" placeholder="มีด, อาวุธ"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="non-human-character-fields" class="hidden space-y-4">
+                     <div>
+                        <label for="char-type" class="font-semibold block mb-1">ประเภท / ชนิด (Type / Species)</label>
+                        <textarea id="char-type" class="form-textarea" rows="1" placeholder="เช่น 'ต้นไทรยักษ์', 'สุนัขพันธุ์ไซบอร์ก', 'ดาบคาตานะ'"></textarea>
+                    </div>
+                     <div>
+                        <label for="char-description" class="font-semibold block mb-1">คำอธิบายลักษณะ (Description)</label>
+                        <textarea id="char-description" class="form-textarea" rows="6" placeholder="อธิบายรูปร่าง, สี, วัสดุ, ลักษณะเด่น, บุคลิก, หรือคุณสมบัติทั้งหมดที่นี่..."></textarea>
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end gap-3">
+                    <button type="button" id="cancel-char-btn" class="btn btn-secondary">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="environment-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <form id="environment-form" class="p-6">
+                <h2 id="environment-modal-title" class="text-2xl font-bold mb-4"></h2>
+                <input type="hidden" id="env-index-input">
+                <div class="space-y-4">
+                    <div>
+                        <label for="env-name-input" class="font-semibold block mb-1">ชื่อสถานที่ (Name)</label>
+                        <textarea id="env-name-input" class="form-textarea" required placeholder="ชื่อเรียกสั้นๆ เพื่อให้จำง่าย..." rows="1"></textarea>
+                    </div>
+                    <div>
+                        <label for="env-desc-input" class="font-semibold block mb-1">คำอธิบาย (Description for Prompt)</label>
+                        <textarea id="env-desc-input" class="form-textarea" rows="4" placeholder="ใส่รายละเอียดของสถานที่สำหรับใช้ใน Prompt..."></textarea>
+                        <p class="text-xs text-gray-500 mt-1">ยิ่งละเอียด AI ยิ่งเห็นภาพชัดเจน</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" id="cancel-env-btn" class="btn btn-secondary">ยกเลิก</button>
+                    <button type="submit" class="btn btn-primary">บันทึกสถานที่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="env-preview-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="p-6">
+                <h2 id="env-preview-title" class="text-2xl font-bold mb-4"></h2>
+                <div>
+                    <h3 class="font-semibold mb-1">ชื่อสถานที่:</h3>
+                    <p id="env-preview-name" class="p-2 bg-gray-100 rounded-md mb-4"></p>
+                    <h3 class="font-semibold mb-1">คำอธิบาย:</h3>
+                    <p id="env-preview-desc" class="p-2 bg-gray-100 rounded-md"></p>
+                </div>
+                <div class="mt-6 flex justify-end">
+                    <button type="button" id="close-env-preview-btn" class="btn btn-primary">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+     <div id="text-export-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="p-6">
+                <h2 id="text-export-title" class="text-2xl font-bold mb-4">Export Prompt</h2>
+                <textarea id="text-export-content" class="form-textarea" readonly></textarea>
+                <div class="mt-4 flex justify-end gap-3">
+                    <button id="copy-exported-text-btn" class="btn btn-primary"><i class="fas fa-copy mr-2"></i>คัดลอกทั้งหมด</button>
+                    <button id="close-text-export-btn" class="btn btn-secondary">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="draft-restore-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="p-6 text-center">
+                <h2 class="text-2xl font-bold mb-4">พบฉบับร่าง</h2>
+                <p class="mb-6">คุณต้องการโหลดฉบับร่างล่าสุดที่คุณทำงานค้างไว้หรือไม่?</p>
+                <div class="flex justify-center gap-4">
+                    <button type="button" id="discard-draft-btn" class="btn btn-danger">ไม่, ลบทิ้ง</button>
+                    <button type="button" id="restore-draft-btn" class="btn btn-primary">ใช่, โหลดเลย</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="message-modal" class="modal-backdrop hidden">
+        <div class="modal-content p-6 text-center max-w-sm">
+            <h2 id="message-modal-title" class="text-2xl font-bold mb-4"></h2>
+            <p id="message-modal-text" class="mb-6"></p>
+            <button id="message-modal-close-btn" class="btn btn-primary">ตกลง</button>
+        </div>
+    </div>
+
+        <div id="confirm-modal" class="modal-backdrop hidden">
+        <div class="modal-content p-6 text-center max-w-sm">
+            <h2 id="confirm-modal-title" class="text-2xl font-bold mb-4">ยืนยันการกระทำ</h2>
+            <p id="confirm-modal-text" class="mb-6"></p>
+            <div class="flex justify-center gap-4">
+                <button id="confirm-modal-cancel-btn" class="btn btn-secondary">ยกเลิก</button>
+                <button id="confirm-modal-confirm-btn" class="btn btn-danger">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+        <div id="character-select-modal" class="modal-backdrop hidden">
+        <div class="modal-content p-6">
+            <h2 class="text-2xl font-bold mb-4">เลือกตัวละครเข้าฉาก</h2>
+            <div id="character-select-list" class="space-y-2">
+                </div>
+            <div class="mt-6 flex justify-end">
+                <button type="button" id="cancel-char-select-btn" class="btn btn-secondary">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="camera-angle-info-modal" class="modal-backdrop hidden">
+        <div class="modal-content">
+            <div class="p-6">
+                <h2 id="camera-angle-info-title" class="text-2xl font-bold mb-4"></h2>
+                <div id="camera-angle-info-content" class="space-y-4 text-sm text-gray-700 leading-relaxed"></div>
+                <div class="mt-6 flex justify-end">
+                    <button type="button" id="close-camera-angle-info-btn" class="btn btn-primary">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // This function will contain the main application logic.
+            // It will be called only after Firebase is confirmed to be ready.
+            async function mainApp() {
+                // Destructure Firebase services for easier access
+                const {
+                    auth, db, doc, getDoc, setDoc, deleteDoc, collection,
+                    query, getDocs, signInAnonymously, onAuthStateChanged, appId
+                } = window.firebaseServices;
+
+                // --- HELPER FUNCTION FOR LOCAL DOWNLOAD ---
+                function downloadJSONFile(data, filename = 'project.json') {
+                    const jsonString = JSON.stringify(data, null, 2);
+                    const blob = new Blob([jsonString], { type: "application/json" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    showMessageModal('ดาวน์โหลดสำเร็จ!', `บันทึกไฟล์ ${filename} ลงในเครื่องของคุณแล้ว`);
+                }
+                // --- END HELPER FUNCTION ---
+
+
+                const dropdownOptions = {
+                    mediaTypeVideo: [ { eng: "Video Clip", thai: "คลิปวิดีโอ" }, { eng: "Vlog", thai: "วล็อก", desc: "สไตล์วิดีโอบล็อก, เป็นกันเอง, กล้องถือ" }, { eng: "Animation", thai: "แอนิเมชั่น" }, { eng: "3D Animation", thai: "3D แอนิเมชั่น" }, { eng: "Stop Motion", thai: "สต็อปโมชั่น" }, { eng: "Animated GIF", thai: "ภาพเคลื่อนไหว GIF" }, { eng: "Cinematic", thai: "สไตล์ภาพยนตร์ / แบบหนังใหญ่" }, ],
+                    mediaTypeImage: [ { eng: "Cinematic Still", thai: "ภาพนิ่งจากภาพยนตร์" }, { eng: "Photo", thai: "ภาพถ่าย" }, { eng: "Digital Illustration", thai: "ภาพวาดดิจิทัล" }, { eng: "3D Render", thai: "ภาพเรนเดอร์ 3D" }, { eng: "Concept Art", thai: "คอนเซ็ปต์อาร์ต" }, { eng: "Sketch / Pencil Drawing", thai: "ภาพร่าง / ภาพดินสอ" }, { eng: "Pixel Art", thai: "ศิลปะพิกเซล" }, { eng: "Oil Painting", thai: "ภาพวาดสีน้ำมัน" }, { eng: "Anime Scene", thai: "ฉากอนิเมะ" }, { eng: "Low Poly Art", thai: "ศิลปะเหลี่ยมต่ำ" }, ],
+                    style: [ { eng: "Realism", thai: "สไตล์สมจริง" }, { eng: "Surrealism", thai: "สไตล์เหนือจริง / เพ้อฝัน" }, { eng: "Fantasy", thai: "แฟนตาซี (เวทมนตร์ / โลกสมมติ)" }, { eng: "Sci-Fi (Science Fiction)", thai: "วิทยาศาสตร์ล้ำยุค" }, { eng: "Cyberpunk", thai: "โลกอนาคตเลื่อมโทรม / เทคโนโลยีสูง" }, { eng: "Steampunk", thai: "วิทยาศาสตร์ยุควิคตอเรีย / เครื่องจักรไอน้ำ" }, { eng: "Noir", thai: "ฟิล์มนัวร์ / สไตล์ลึกลับซับซ้อน" }, { eng: "Vintage", thai: "ย้อนยุค / กลิ่นอายเก่าๆ" }, { eng: "Minimalism", thai: "มินิมอล / เรียบง่าย" }, { eng: "Maximalism", thai: "แม็กซิมอล / หรูหรา / ลายแน่น" }, { eng: "Expressionism", thai: "การแสดงออกผ่านอารมณ์เกินจริง" }, { eng: "Documentary", thai: "แนวสารคดี / สมจริงแบบชีวิตจริง" }, { eng: "Experimental", thai: "ศิลปะแบบทดลอง / ไม่เป็นเส้นตรง" }, { eng: "Abstract", thai: "ศิลปะนามธรรม / รูปทรงไร้รูปแบบชัดเจน" }, { eng: "Gothic", thai: "โกธิค / มืดหม่น / ลึกลับ" }, { eng: "Anime", thai: "อนิเมะ / การ์ตูนญี่ปุ่น" }, { eng: "Cartoon / Comic", thai: "สไตล์การ์ตูนตลก / หนังสือการ์ตูน" }, { eng: "Watercolor", thai: "สีน้ำ / พื้นหลังเบาๆ โปร่งใส" }, { eng: "Oil Painting", thai: "สีน้ำมัน / หนาหนัก / คลาสสิก" }, { eng: "Pixel Art", thai: "ศิลปะแบบพิกเซล / สไตล์เกม 8-bit" }, { eng: "Low Poly", thai: "สไตล์เหลี่ยมน้อย / กราฟิก 3D แบบเรียบง่าย" }, { eng: "Photorealistic", thai: "สมจริงเหมือนภาพถ่าย" }, { eng: "Hyperrealistic", thai: "สมจริงยิ่งกว่าภาพถ่าย / เหมือน CGI" }, { eng: "Studio Ghibli Style", thai: "สไตล์ภาพแบบสตูดิโอจิบลิ (แฟนตาซีอ่อนโยน)" }, ],
+                    genre: [ { eng: "Sci-Fi", thai: "ไซไฟ", desc: "ล้ำยุค, แสงนีออน, เทคโนโลยี, ภาพยนตร์อวกาศ" }, { eng: "Fantasy", thai: "แฟนตาซี", desc: "เวทมนตร์, แสงนุ่มนวล, เหมือนความฝัน" }, { eng: "Horror", thai: "สยองขวัญ", desc: "มืดมน, มีหมอก, น่าขนลุก, แสงน้อย" }, { eng: "Thriller", thai: "ระทึกขวัญ", desc: "กดดัน, เงาภาพยนตร์, โทนเย็น" }, { eng: "Mystery", thai: "ลึกลับ", desc: "หมอกหนา, อึมครึมหรือมืด, รายละเอียดซ่อนอยู่" }, { eng: "Action", thai: "แอ็คชั่น", desc: "ท่าทางเคลื่อนไหว, ภาพเบลอจากการเคลื่อนไหว, ระเบิด" }, { eng: "Historical", thai: "อิงประวัติศาสตร์", desc: "โทนซีเปีย, แสงธรรมชาติ, เสื้อผ้าโบราณ" }, { eng: "Romance", thai: "โรแมนติก", desc: "โทนอ่อนโยน, อบอุ่น, แสงยามพระอาทิตย์ตก" }, { eng: "Comedy", thai: "ตลก", desc: "สีสดใส, สีหน้าเกินจริง" }, { eng: "Post-Apocalyptic", thai: "โลกล่มสลาย", desc: "ฝุ่นฟุ้ง, เมืองพัง, สีหม่น" }, { eng: "Superhero", thai: "ซูเปอร์ฮีโร่", desc: "ความเปรียบต่างสูง, แสงจ้า, ท่าโพสเท่ๆ" }, { eng: "Psychological Thriller", thai: "ระทึกขวัญเชิงจิตวิทยา", desc: "เปรียบต่างสูง, ฉากหลังบิดเบี้ยว, สีหน้าเคร่งเครียด" }, { eng: "Animation", thai: "แอนิเมชั่น", desc: "สีเรียบ, สไตล์การ์ตูน, ตัวละครน่ารัก" }, { eng: "War", thai: "สงคราม", desc: "หยาบกระด้าง, กล้องมือถือ, สีจืด" }, { eng: "Documentary", thai: "สารคดี", desc: "แสงธรรมชาติ, จากความเป็นจริง, ไม่ปรุงแต่ง" }, ],
+                    cameraAngle: [                        { eng: "Eye-Level Shot", thai: "มุมระดับสายตา", desc: "ลักษณะ: เป็นมุมที่ตรงไปตรงมาที่สุด กล้องจะถูกตั้งอยู่ในระดับเดียวกับสายตาของตัวละคร ทำให้ผู้ชมรู้สึกเหมือนกำลังยืนอยู่ตรงหน้าและพูดคุยกับตัวละครนั้นจริงๆ\nการใช้งานและผลกระทบ:\n- สร้างความเป็นธรรมชาติและสมจริง: เป็นมุมมองที่ผู้ชมคุ้นเคยที่สุดในชีวิตประจำวัน ทำให้รู้สึกเชื่อมต่อกับตัวละครได้ง่าย\n- แสดงความเท่าเทียม: การอยู่ในระดับสายตาเดียวกันสื่อถึงความเสมอภาคระหว่างผู้ชมกับตัวละคร ไม่ได้รู้สึกเหนือกว่าหรือด้อยกว่า\n- เป็นมุมมาตรฐาน: นิยมใช้มากที่สุดในฉากสนทนาทั่วไป หรือฉากที่ต้องการนำเสนอเรื่องราวอย่างตรงไปตรงมา ไม่ปรุงแต่ง" },                        { eng: "High Angle", thai: "มุมสูง", desc: "ลักษณะ: กล้องจะอยู่ตำแหน่งสูงกว่าตัวละคร แล้วกดมุมกล้องลงมา (ไม่ใช่การมองตรงๆ จากด้านบนแบบ Bird's-Eye View)\nการใช้งานและผลกระทบ:\n- ทำให้ตัวละครดูอ่อนแอ: มุมนี้จะทำให้ตัวละครดูตัวเล็ก, ไร้อำนาจ, เปราะบาง, หรือกำลังตกเป็นรองในสถานการณ์นั้นๆ\n- แสดงความพ่ายแพ้หรือความเศร้า: มักใช้ในฉากที่ตัวละครกำลังรู้สึกแย่ สิ้นหวัง หรือถูกกดดัน\n- ให้ข้อมูลภาพรวม: ช่วยให้ผู้ชมเห็นสภาพแวดล้อมรอบตัวละครได้มากขึ้นเล็กน้อย" },                        { eng: "Low Angle", thai: "มุมต่ำ", desc: "ลักษณะ: กล้องจะอยู่ตำแหน่งต่ำกว่าตัวละคร แล้วเงยกล้องขึ้นไป\nการใช้งานและผลกระทบ:\n- เสริมให้ตัวละครดูยิ่งใหญ่/น่าเกรงขาม: เป็นการเพิ่มพลังอำนาจ, ความสำคัญ และความมั่นใจให้กับตัวละคร ทำให้ดูเป็นผู้ควบคุมสถานการณ์\n- สร้างความรู้สึกให้ผู้ชมตัวเล็ก: ผู้ชมจะรู้สึกเหมือนกำลังแหงนหน้ามองตัวละคร ทำให้รู้สึกด้อยกว่าหรือถูกข่มขู่\n- นิยมใช้กับ: ตัวละครฮีโร่เพื่อทำให้ดูสง่างาม หรือใช้กับตัวร้ายเพื่อทำให้ดูน่ากลัวและมีอำนาจ" },                        { eng: "Bird's-Eye View / Top-Down Shot", thai: "มุมมองจากด้านบน", desc: "ลักษณะ: เป็นมุมสูงในระดับสูงสุด โดยกล้องจะมองตรงลงมา 90 องศา เหมือนมุมมองของนกที่บินอยู่บนฟ้า หรือมุมมองจากโดรน/พระเจ้า\nการใช้งานและผลกระทบ:\n- แสดงภาพรวมทั้งหมด: ใช้เพื่อแสดงแผนผังของสถานที่, ตำแหน่งของตัวละครทั้งหมด, หรือความวุ่นวายของเหตุการณ์ เช่น ฉากสงคราม, ฉากรถติด\n- สร้างมุมมองของผู้สังเกตการณ์: ให้ความรู้สึกว่าผู้ชมเป็นเหมือนผู้เฝ้าดูเหตุการณ์จากเบื้องบน ไม่สามารถเข้าไปแทรกแซงได้\n- สร้างมุมมองแบบพระเจ้า: ให้ความรู้สึกเหมือนผู้ชมเป็นผู้สังเกตการณ์ที่มองเห็นทุกสิ่งทุกอย่าง แต่ไม่สามารถเข้าไปยุ่งเกี่ยวได้\n- สื่อถึงโชคชะตาหรือความไร้อำนาจ: ในบางครั้งมุมนี้สื่อว่าตัวละครเป็นเพียงสิ่งมีชีวิตเล็กๆ ที่ถูกควบคุมโดยโชคชะตา\n- สร้างสรรค์ภาพแบบกราฟิก: ทำให้เกิดองค์ประกอบภาพที่สวยงามแปลกตาเหมือนงานศิลปะ" },                        { eng: "Worm's-Eye View", thai: "มุมมองจากพื้นล่าง", desc: "ลักษณะ: เป็นมุมต่ำระดับสูงสุด โดยกล้องจะวางอยู่ติดพื้นแล้วเงยหน้าขึ้นไป เหมือนมุมมองของหนอน\nการใช้งานและผลกระทบ:\n- สร้างความยิ่งใหญ่และทรงพลัง: ทำให้ตัวละครหรือวัตถุในภาพดูใหญ่โต, น่าเกรงขาม, และมีอำนาจเหนือผู้ชม\n- ทำให้วัตถุดูใหญ่โตมโหฬาร: เป็นการเน้นความสูงและความใหญ่ของวัตถุ เช่น ตึกระฟ้า หรือ สัตว์ประหลาด ให้ดูยิ่งใหญ่จนน่าตกใจ\n- สร้างความรู้สึกแปลกตาและเหนือจริง: เป็นมุมที่คนเราไม่ค่อยได้เห็นในชีวิตจริง ทำให้ภาพดูน่าสนใจและหลุดจากความเป็นจริง\n- เพิ่มความรู้สึกน่าหวาดเสียว: เช่น มุมมองของคนที่ล้มลงกับพื้นแล้วกำลังจะถูกทำร้าย\n- เพิ่มความรู้สึกน่าสะพรึงกลัว: ในหนังระทึกขวัญ มักใช้เป็นมุมมองของเหยื่อที่นอนอยู่บนพื้น" },                        { eng: "Over-the-Shoulder Shot", thai: "มุมมองข้ามไหล่", desc: "ลักษณะ: กล้องจะถูกวางไว้ด้านหลังของตัวละครหนึ่ง และถ่ายข้ามไหล่ของเขาไปยังคู่สนทนา ทำให้เห็นบางส่วนของไหล่หรือศีรษะของตัวละครแรกติดอยู่ในเฟรม\nการใช้งานและผลกระทบ:\n- สร้างความเชื่อมโยงในการสนทนา: เป็นมุมมาตรฐานที่ใช้สลับกันในฉากสนทนา (Shot/Reverse Shot) ทำให้ผู้ชมรู้สึกเหมือนเป็นส่วนหนึ่งของวงสนทนานั้น\n- แสดงปฏิกริยา: ทำให้เราเห็นสีหน้าและปฏิกิริยาของคนที่กำลังฟังได้อย่างชัดเจน\n- สร้างมิติและความลึกให้กับภาพ: การมีไหล่อยู่ในฉากหน้าช่วยทำให้ภาพดูมีระยะและไม่แบน\n- เชื่อมโยงตัวละคร: เป็นการสร้างความสัมพันธ์ระหว่างตัวละครสองตัวที่กำลังคุยกัน\n- เป็นมุมมาตรฐาน: นิยมใช้สลับไปมาในฉากสนทนาเพื่อให้การตัดต่อราบรื่น" },                        { eng: "Reverse Angle", thai: "มุมมองสวนกลับ", desc: "ลักษณะ: โดยทั่วไปแล้วหมายถึงมุมกล้องที่ถ่ายสวนกลับไปอีกฝั่งของมุมก่อนหน้า มักใช้คู่กับ Over-the-Shoulder Shot ในฉากสนทนา\nการใช้งานและผลกระทบ:\n- เติมเต็มบทสนทนา: เมื่อตัวละคร A พูด กล้องจะถ่ายข้ามไหล่ B ไปที่ A (Shot) และเมื่อ B ตอบ กล้องจะตัดมาถ่ายข้ามไหล่ A ไปที่ B (Reverse Shot) ทำให้การสนทนาสมบูรณ์และลื่นไหล\n- แสดงมุมมองของอีกฝ่าย: ช่วยให้ผู้ชมเห็นมุมมองและปฏิกิริยาของคู่สนทนา ทำให้เข้าใจความสัมพันธ์และสถานการณ์ได้ดีขึ้น" },                        { eng: "Point of View (POV) Shot", thai: "มุมมองบุคคลที่หนึ่ง", desc: "ลักษณะ: กล้องทำหน้าที่แทนสายตาของตัวละครโดยตรง ผู้ชมจะเห็นในสิ่งที่ตัวละครเห็น\nการใช้งานและผลกระทบ:\n- ดึงผู้ชมเข้าไปในเหตุการณ์: สร้างอารมณ์ร่วมได้สูงสุด ทำให้ผู้ชมรู้สึกเหมือนตัวเองกำลังประสบกับเหตุการณ์นั้นๆ\n- เพิ่มความสมจริงและความตื่นเต้น: นิยมใช้ในฉากแอ็คชั่น (มุมมองคนขับรถ), ฉากสยองขวัญ (มุมมองของฆาตกร/เหยื่อ) หรือฉากที่ตัวละครกำลังค้นหาบางสิ่ง" },                        { eng: "Dutch Angle / Tilted Shot", thai: "มุมเอียง", desc: "ลักษณะ: เป็นการจงใจเอียงกล้องให้เส้นขอบฟ้าหรือระนาบของภาพไม่ตั้งตรง\nการใช้งานและผลกระทบ:\n- สื่อถึงความไม่มั่นคง/สภาวะที่ไม่ปกติ: ใช้เพื่อแสดงสภาวะทางจิตใจที่ไม่ปกติ จิตใจที่ไม่มั่นคง ของตัวละคร เช่น ใช้แสดงอาการสับสน, มึนเมา, วิตกกังวล,ความวิกลจริต หรือความฝัน\n- สร้างความตึงเครียด: ทำให้ฉากดูน่าอึดอัด, ไม่น่าไว้วางใจ และรู้สึกว่ากำลังจะมีเรื่องไม่ดีเกิดขึ้น\n- ทำให้โลกในภาพดูแปลกแยก: ใช้เพื่อแสดงให้เห็นว่าโลกที่ตัวละครกำลังเผชิญอยู่นั้นมันไม่ปกติ" },                        { eng: "Front Full Body", thai: "เต็มตัวด้านหน้า", desc: "ลักษณะ: ถ่ายเห็นตัวละครเต็มตัวตั้งแต่ศีรษะจรดปลายเท้าในแนวตรงด้านหน้า\nการใช้งานและผลกระทบ:\n- แนะนำตัวละคร: แสดงให้เห็นรูปร่าง, การแต่งกาย, และบุคลิกภาพโดยรวมของตัวละครได้อย่างชัดเจน\n- แสดงท่าทางและการกระทำ: เหมาะสำหรับฉากที่เน้นการเคลื่อนไหวหรือท่าทางของตัวละคร เพราะผู้ชมจะเห็นการแสดงออกทางกายทั้งหมด\n- สร้างความรู้สึกตรงไปตรงมา: เป็นมุมที่ให้ความรู้สึกเปิดเผย, จริงใจ และไม่มีอะไรซ่อนเร้น" },                        { eng: "Back Full Body", thai: "เต็มตัวจากด้านหลัง", desc: "ลักษณะ: ถ่ายตัวละครเต็มตัวจากด้านหลัง ทำให้ผู้ชมเห็นในสิ่งที่ตัวละครกำลังมองอยู่\nการใช้งานและผลกระทบ:\n- สร้างความสงสัยใคร่รู้: เมื่อไม่เห็นสีหน้าของตัวละคร ผู้ชมจะอยากรู้ว่าเขากำลังคิดหรือรู้สึกอะไร และกำลังจะทำอะไรต่อไป\n- เป็นตัวแทนของผู้ชม: ทำให้ผู้ชมรู้สึกเหมือนกำลังเดินตามหรือมองไปยังทิศทางเดียวกับตัวละคร\n- สื่อถึงการเดินทางหรือการจากลา: เป็นภาพที่ทรงพลังในการสื่อถึงการเริ่มต้นการเดินทาง, การมุ่งหน้าไปสู่อนาคต หรือการเดินจากไป" },                        { eng: "Medium Shot - From Back", thai: "ภาพครึ่งตัวจากด้านหลัง", desc: "ลักษณะ: เป็นภาพระยะปานกลาง (Medium Shot) แบบมาตรฐาน คือเห็นตัวละครตั้งแต่ ศีรษะจรดเอว\nการใช้งานและผลกระทบ:\n- ใช้เพื่อสร้างความลึกลับ (ไม่เห็นสีหน้า), เป็นตัวแทนสายตาผู้ชม (มองไปในทิศเดียวกับตัวละคร)\n- สร้างความลึกลับน่าค้นหา: การที่เราไม่เห็นสีหน้าและแววตาของตัวละคร ทำให้เราต้องคาดเดาว่าเขากำลังคิดหรือรู้สึกอะไรอยู่ เป็นการดึงให้ผู้ชมอยากติดตามต่อไป\n- แสดงความรู้สึกโดดเดี่ยวหรือครุ่นคิด: มักใช้ในฉากที่ตัวละครกำลังอยู่กับตัวเอง ใช้ความคิดเงียบๆ หรือรู้สึกโดดเดี่ยว การมองจากด้านหลังจะเน้นให้เห็นแผ่นหลังที่ดูอ้างว้างและบรรยากาศรอบตัว\n- ใช้ในฉากสนทนา(เป็น Reverse Shot): บางครั้งในฉากสนทนา แทนที่จะถ่ายข้ามไหล่ (Over-the-Shoulder)กำกับอาจเลือกถ่ายจากด้านหลังของตัวละครที่กำลังฟังเพื่อเน้นให้เราเห็นปฏิกิริยาและสีหน้าของ \"ผู้พูด\"ได้อย่างเต็มที่ โดยไม่มีไหล่มาบดบัง" },                        { eng: "Cowboy Shot", thai: "มุมคาวบอย (หัวถึงต้นขา)", desc: "ลักษณะ: เป็นภาพระยะปานกลาง (Medium Shot) ที่ตัดเฟรมบริเวณกลางต้นขาของตัวละคร มีที่มาจากหนังคาวบอยตะวันตก เพื่อให้เห็นปืนที่เหน็บอยู่ข้างเอว\nการใช้งานและผลกระทบ:\n- เน้นความพร้อมและความมั่นใจ: เป็นมุมที่แสดงให้เห็นถึงความทะมัดทะแมง, ความเป็นนักสู้ หรือความมั่นใจของตัวละคร\n- ผสมผสานระหว่างแอ็คชั่นและอารมณ์: ยังคงเห็นสีหน้าของตัวละครได้ค่อนข้างชัดเจน ในขณะเดียวกันก็พร้อมสำหรับการเคลื่อนไหวหรือการกระทำต่างๆ" },                        { eng: "Side Profile", thai: "เสี้ยวหน้าด้านข้าง", desc: "ลักษณะ: ถ่ายจากด้านข้างของตัวละครตรงๆ ทำให้เห็นโครงหน้า, จมูก, และคางเป็นเส้น\nการใช้งานและผลกระทบ:\n- สร้างความเป็นกลาง: ให้ความรู้สึกเหมือนผู้ชมกำลังแอบสังเกตการณ์ตัวละครอยู่ห่างๆ โดยที่ตัวละครไม่รู้ตัว\n- ปกปิดอารมณ์: การไม่เห็นใบหน้าตรงๆ ทำให้ผู้ชมต้องคาดเดาความรู้สึกที่แทจริงของตัวละคร สร้างความลึกลับน่าค้นหา\n- เน้นความคิด: มักใช้ในฉากที่ตัวละครกำลังครุ่นคิด, เหม่อลอย, หรือมองไปยังเป้าหมายบางอย่างที่อยู่นอกเฟรม" },                        { eng: "3/4 Angle", thai: "มุมเฉียง 45 องศา", desc: "ลักษณะ: มุมกล้องที่ถ่ายเฉียงทำมุมประมาณ 45 องศากับใบหน้าหรือร่างกายของตัวละคร ทำให้ภาพดูมีมิติความลึก ไม่แบนเหมือนการถ่ายหน้าตรง\nการใช้งานและผลกระทบ:\n- สร้างมิติและความเป็นธรรมชาติ: เป็นมุมที่ใกล้เคียงกับการมองเห็นของมนุษย์ในชีวิตจริงมากที่สุด ทำให้ภาพดูเป็นธรรมชาติและน่าดึงดูด\n- ลดความรู้สึกเผชิญหน้า: ทำให้ตัวละครดูเป็นมิตรและเข้าถึงง่ายกว่าการถ่ายหน้าตรง ซึ่งบางครั้งอาจให้ความรู้สึกเหมือนถูกจ้องมอง\n- เป็นมุมมาตรฐาน: นิยมใช้มากที่สุดในฉากสนทนาทั่วไป เพราะให้ภาพที่สวยงามและสื่อสารได้ดี" },                        { eng: "POV Shot (Point of View)", thai: "มุมมองบุคคลที่หนึ่ง", desc: "ลักษณะ: กล้องทำหน้าที่แทนสายตาของตัวละคร ผู้ชมจะเห็นในสิ่งที่ตัวละครเห็น\nการใช้งานและผลกระทบ:\n- ดึงผู้ชมเข้าไปในเหตุการณ์: สร้างอารมณ์ร่วมขั้นสุด ทำให้ผู้ชมรู้สึกเหมือนเป็นตัวละครนั้นจริงๆ\n- เพิ่มความสมจริงและความตื่นเต้น: มักใช้ในฉากสยองขวัญ (มุมมองฆาตกร/เหยื่อ), ฉากแอ็คชั่น (มุมมองคนขับรถ), หรือฉากที่ต้องการให้ผู้ชมสัมผัสประสบการณ์โดยตรง" },                        { eng: "Reflection Mirror", thai: "มุมกระจกสะท้อน", desc: "ลักษณะ: ถ่ายภาพสะท้อนของตัวละครหรือเหตุการณ์บนพื้นผิวต่างๆ เช่น กระจก, ผิวน้ำ, หรือโลหะมันวาว\nการใช้งานและผลกระทบ:\n- แสดงสองด้านของตัวละคร: สื่อถึงความขัดแย้งภายในจิตใจ, ตัวตนที่ซ่อนเร้น หรือการหลอกลวง\n- เปิดเผยข้อมูลโดยไม่ต้องตัดฉาก: สามารถใช้กระจกเพื่อแสดงให้เห็นสิ่งที่เกิดขึ้นด้านหลังตัวละคร หรือสิ่งที่อยู่นอกเฟรมได้ในช็อตเดียว\n- สร้างองค์ประกอบภาพที่สวยงาม: เพิ่มความซับซ้อนและน่าสนใจให้กับภาพ" },                        { eng: "Window Frame", thai: "มุมผ่านกรอบหน้าต่าง", desc: "ลักษณะ: ใช้กรอบหน้าต่างเป็น \"เฟรมซ้อนเฟรม\" (Frame within a Frame) ในการจับภาพตัวละครหรือเหตุการณ์\nการใช้งานและผลกระทบ:\n- สื่อถึงการถูกกักขังหรือการเฝ้ามอง: สร้างความรู้สึกว่าตัวละครถูกจำกัดอิสรภาพ หรือกำลังถูกแอบมองจากภายนอก\n- แบ่งแยกโลกภายในและภายนอก: ใช้เพื่อเปรียบเทียบความรู้สึกของตัวละครที่อยู่ภายในกับสถานการณ์ที่เกิดขึ้นภายนอก\n- เพิ่มความลึกและชี้นำสายตา: กรอบหน้าต่างช่วยสร้างมิติให้กับภาพและดึงดูดสายตาของผู้ชมไปยังจุดที่ต้องการเน้น" },                        { eng: "Rain Close-Up", thai: "โคลสอัพใบหน้าเปียกฝน", desc: "ลักษณะ: ภาพระยะใกล้ของใบหน้าที่เปียกปอนไปด้วยเม็ดฝน\nการใช้งานและผลกระทบ:\n- ขยี้อารมณ์เศร้า: เป็นสัญลักษณ์ที่ชัดเจนของความโศกเศร้า, ความเจ็บปวด, หรือความสิ้นหวัง (น้ำฝนคล้ายน้ำตา)\n- สร้างบรรยากาศ: เพิ่มความดราม่า, ความโรแมนติก หรือความตึงเครียดให้กับฉาก\n- สื่อถึงการชำระล้าง: ในบางบริบท ฝนอาจหมายถึงการเริ่มต้นใหม่หรือการลบล้างอดีต" },                        { eng: "Close-Up Eyes", thai: "โคลสอัพดวงตา", desc: "ลักษณะ: จับภาพระยะใกล้มากๆ ที่ดวงตาของตัวละคร\nการใช้งานและผลกระทบ:\n- หน้าต่างของหัวใจ: ใช้เพื่อสื่อสารอารมณ์ความรู้สึกที่ลึกซึ้งที่สุดของตัวละครโดยไม่ต้องใช้คำพูด เช่น ความสุข, ความเศร้า, ความกลัว, ความโกรธ\n- จุดเปลี่ยนทางความคิด: มักใช้ในจังหวะที่ตัวละครกำลังตระหนักถึงบางสิ่งบางอย่าง หรือตัดสินใจเรื่องสำคัญ\n- แสดงการจ้องมอง: เน้นให้เห็นว่าตัวละครกำลังเพ่งมองอะไรบางอย่างด้วยความตั้งใจ" },                        { eng: "Close-Up Hands", thai: "โคลสอัพมือ", desc: "ลักษณะ: จับภาพระยะใกล้ที่การกระทำของมือ\nการใช้งานและผลกระทบ:\n- แสดงรายละเอียดที่สำคัญ: ใช้เพื่อเน้นการกระทำเล็กๆ น้อยๆ ที่มีความสำคัญต่อเนื้อเรื่อง เช่น การหยิบกุญแจ, การเซ็นเอกสาร, การกดปุ่มระเบิด\n- สื่ออารมณ์ผ่านภาษากาย: มือที่กำแน่นสื่อถึงความโกรธ, มือที่สั่นสื่อถึงความกลัว, มือที่สัมผัสกันสื่อถึงความรัก\n- สร้างความตึงเครียด: การโคลสอัพที่มืออาจสร้างความลุ้นระทึกว่าตัวละครกำลังจะทำอะไรต่อไป" },                        { eng: "Insert Shot", thai: "เน้นรายละเอียดของวัตถุ", desc: "ลักษณะ: ไม่ใช่แค่การซูมเข้าไปที่วัตถุ แต่เป็นการ \"ชี้นำ\" สายตาของผู้ชมให้เห็นในสิ่งที่ผู้กำกับต้องการให้เห็น เพื่อบอกใบ้กับผู้ชมว่า \"สิ่งนี้สำคัญนะ\" วัตถุชิ้นนั้นมักจะมีบทบาทสำคัญต่อเนื้อเรื่องในอนาคต\nการใช้งานและผลกระทบ:\n- แสดงรายละเอียดที่ผู้ชมไม่สามารถเห็นได้จากภาพมุมกว้าง : ทำให้ผู้ชมเข้าใจเรื่องราวมากขึ้น เช่น Insert Shot ข้ออความบนหน้าจอโทรศัพท์มือถือ ที่ตัวละครกำลังอ่าน / Insert Shot ของตัวเลขบนหน้าปัดระเบิดเวลา / Insert Shot ของชื่อบนนามบัตร ที่ตัวละครเพิ่งได้รับ\n- เพื่อบอกใบ้กับผู้ชมว่าวัตถุชิ้นนั้นมักจะมีบทบาทสำคัญต่อเนื้อเรื่องในอนาคต: เช่น ในฉากสนทนาธรรมดา ตัดภาพไปที่ Insert Shot ของปืนที่เหน็บอยู่ข้างเอวตัวละคร เพื่อบอกว่าสถานการณ์นี้อาจไม่ปกติ\n- สร้างความตึงเครียดและอารมณ์ร่วม : การจับจ้องที่วัตถุใดวัตถุหนึ่งสามารถสร้างความรู้สึกกดดัน, ลุ้นระทึก, หรือแม้กระทั่งความเศร้าได้ เช่น Insert Shot ของเข็มนาฬิกาที่กำลังเดินใกล้ถึงเวลาเที่ยงคืน\n- แสดงลักษณะนิสัยของตัวละคร : วัตถุที่อยู่รอบตัวสามารถบ่งบอกถึงตัวตนของเจ้าของได้เป็นอย่างดี เช่น Insert Shot ของหนังสือเล่มโปรดที่ถูกเปิดอ่านจนเยิน บอกว่าตัวละครเป็นคนรักการอ่าน" }                    ],
+                    shotType: [ { eng: "Extreme Wide Shot", thai: "มุมกว้างมาก", desc: "แสดงฉากกว้างโดยรวม" }, { eng: "Wide Shot (Full Shot)", thai: "มุมกว้าง / เห็นตัวละครเต็มตัว", desc: "เห็นตัวละครเต็มตัวพร้อมสภาพแวดล้อม" }, { eng: "Medium Shot", thai: "มุมปานกลาง", desc: "ครึ่งตัวถึงเอว" }, { eng: "Medium Close-Up", thai: "ครึ่งตัวบน", desc: "อกถึงหัว" }, { eng: "Close-Up", thai: "ซูมใบหน้า", desc: "สื่ออารมณ์ชัดเจน" }, { eng: "Extreme Close-Up", thai: "ซูมเฉพาะจุด", desc: "ตา, มือ, วัตถุ" }, { eng: "Point of View (POV) Shot", thai: "มุมมองบุคคลที่หนึ่ง", desc: "แทนดวงตาของตัวละคร" }, { eng: "Two-Shot", thai: "ภาพสองคน", desc: "มีตัวละครสองคนในเฟรม" }, { eng: "Group Shot", thai: "กลุ่มคน", desc: "มีตัวละครหลายคนในเฟรมเดียว" } ],
+                    cameraMovement: [ { eng: "Static Shot", thai: "กล้องนิ่ง", desc: "ไม่เคลื่อน" }, { eng: "Handheld Camera", thai: "กล้องถือ", desc: "สมจริง สั่นนิด ๆ แบบสารคดี / ลุย" }, { eng: "Steadicam / Gimbal", thai: "กล้องลื่นไหล", desc: "ไม่สั่น (ภาพนุ่มนวล)" }, { eng: "Tracking Shot", thai: "กล้องตามตัวละคร", desc: "กล้องเคลื่อนที่ตามตัวละคร" }, { eng: "Panning Left", thai: "แพนซ้าย", desc: "กล้องหันไปทางซ้าย" }, { eng: "Panning Right", thai: "แพนขวา", desc: "กล้องหันไปทางขวา" }, { eng: "Tilting Up", thai: "เงยขึ้น", desc: "กล้องเงยหน้าขึ้น" }, { eng: "Tilting Down", thai: "ก้มลง", desc: "กล้องก้มหน้าลง" }, { eng: "Whip Pan / Fast Pan", thai: "แพนเร็ว", desc: "ใช้เปลี่ยนฉากหรือสื่อความตื่นเต้น" }, { eng: "Push In", thai: "เคลื่อนเข้า", desc: "กล้องเคลื่อนเข้าหาวัตถุ" }, { eng: "Pull Out", thai: "เคลื่อนออก", desc: "กล้องเคลื่อนห่างจากวัตถุ" }, { eng: "360-Degree Shot", thai: "หมุน 360 องศา", desc: "กล้องหมุนรอบตัวละคร" }, { eng: "Slow Motion", thai: "ภาพช้า", desc: "ภาพเคลื่อนไหวช้า" }, { eng: "Fast Motion", thai: "ภาพเร็ว", desc: "ภาพเคลื่อนไหวเร็ว" }, { eng: "Time-lapse", thai: "เร่งเวลา", desc: "การเร่งเวลาของเหตุการณ์" }, { eng: "Crane Shot", thai: "ช็อตเครน", desc: "เคลื่อนกล้องในแนวตั้ง" }, { eng: "Zoom-In", thai: "ซูมเข้า", desc: "โดยไม่เคลื่อนกล้อง" }, { eng: "Zoom-Out", thai: "ซูมออก", desc: "โดยไม่เคลื่อนกล้อง" } ],
+                    soundDesign: [ { eng: "Dialogue", thai: "บทพูด", desc: "เสียงพูดคุยปกติระหว่างตัวละคร" }, { eng: "Voice-over (V.O.)", thai: "เสียงบรรยาย", desc: "เสียงของตัวละครหรือผู้บรรยายที่เล่าเรื่อง โดยที่ตัวไม่ได้ปรากฏในฉากนั้น" }, { eng: "Narration", thai: "การบรรยายเรื่อง", desc: "คล้ายกับ Voice-over แต่เป็นการเล่าเรื่องภาพรวมทั้งหมด มักใช้ในสารคดี" }, { eng: "Whispering", thai: "เสียงกระซิบ", desc: "การพูดเบาๆ เพื่อสื่อถึงความลับ, ความกลัว, หรือความใกล้ชิด" }, { eng: "Shouting / Screaming", thai: "เสียงตะโกน / กรีดร้อง", desc: "การเปล่งเสียงดังเพื่อแสดงอารมณ์รุนแรง เช่น ความโกรธ, ความกลัว, ความตื่นเต้น" }, { eng: "Foley", thai: "เสียงฟอลีย์", desc: "เสียงประกอบที่สร้างขึ้นเลียนแบบการกระทำของตัวละคร เช่น เสียงฝีเท้า, เสียงเสียดสีของเสื้อผ้า" }, { eng: "Ambiance / Atmosphere", thai: "เสียงบรรยากาศ", desc: "เสียงสภาพแวดล้อมโดยรวมของสถานที่นั้นๆ เช่น เสียงจิ้งหรีดในตอนกลางคืน, เสียงจอแจในตลาด" }, { eng: "Specific Sound Effects", thai: "เสียงเอฟเฟกต์เฉพาะจุด", desc: "เสียงที่เกิดขึ้นจากเหตุการณ์สำคัญ เช่น เสียงระเบิด, เสียงดาบกระทบกัน, เสียงปืน" }, { eng: "Diegetic Sound", thai: "เสียงในโลกภาพยนตร์", desc: "เสียงทั้งหมดที่ตัวละครในเรื่องได้ยิน (บทพูด, เสียงรถ, เสียงวิทยุที่เปิดในฉาก)" }, { eng: "Non-diegetic Sound", thai: "เสียงนอกโลกภาพยนตร์", desc: "เสียงที่ตัวละครไม่ได้ยิน แต่ผู้ชมได้ยิน เช่น ดนตรีประกอบ, เสียงบรรยาย" }, { eng: "Orchestral Score", thai: "ดนตรีออร์เคสตรา", desc: "ดนตรีบรรเลงวงใหญ่ ให้ความรู้สึกยิ่งใหญ่, อลังการ, หรือดราม่า" }, { eng: "Electronic / Synth Score", thai: "ดนตรีอิเล็กทรอนิกส์", desc: "ดนตรีสังเคราะห์ เหมาะกับแนวไซไฟ, ระทึกขวัญ, หรือสร้างความทันสมัย" }, { eng: "Ambient Music", thai: "ดนตรีแอมเบียนต์", desc: "ดนตรีที่เน้นสร้างบรรยากาศล่องลอย ไม่ได้มีทำนองที่ชัดเจน" }, { eng: "Tense / Suspenseful Music", thai: "ดนตรีตึงเครียด / กดดัน", desc: "ดนตรีที่สร้างความรู้สึกระทึก, ไม่น่าไว้วางใจ, หรือกำลังจะเกิดเหตุการณ์สำคัญ" }, { eng: "Emotional / Sad Music", thai: "ดนตรีเศร้า / ซึ้ง", desc: "ดนตรีที่กระตุ้นอารมณ์เศร้า, เหงา, หรือซาบซึ้ง เช่น เสียงเปียโน, ไวโอลิน" }, { eng: "Epic / Heroic Music", thai: "ดนตรีฮีโร่ / ยิ่งใหญ่", desc: "ดนตรีที่ปลุกใจ ให้ความรู้สึกถึงความกล้าหาญและชัยชนะ" }, { eng: "Source Music", thai: "ดนตรีในฉาก", desc: "เพลงที่มาจากแหล่งกำเนิดเสียงในฉากนั้นๆ เช่น เพลงจากวิทยุ, เพลงในผับ" }, { eng: "Complete Silence", thai: "ความเงียบสนิท", desc: "การตัดเสียงทั้งหมดออกไปอย่างฉับพลัน เพื่อสร้างความตึงเครียด, จุดเปลี่ยน, หรือเน้นย้ำเหตุการณ์ที่น่าตกใจ" }, { eng: "Muted Sound", thai: "เสียงอู้อี้", desc: "การลดเสียงรอบข้างให้เบาและอู้อี้ลง เพื่อจำลองสภาวะของตัวละคร (เช่น หลังการระเบิด) หรือเน้นเสียงความคิดในหัว" } ],
+                    visualFx: [ { eng: "Film Grain", thai: "เกรนฟิล์ม", desc: "เพิ่มจุดรบกวนเล็กๆ ทำให้ภาพดูเหมือนถ่ายด้วยฟิล์มเก่า เหมาะกับแนววินเทจหรือดราม่า" }, { eng: "Lens Flare", thai: "แสงแฟลร์", desc: "แสงสะท้อนที่เกิดขึ้นเมื่อมีแหล่งกำเนิดแสงจ้าส่องเข้าเลนส์โดยตรง เพิ่มความสมจริงหรือสร้างสไตล์ไซไฟ" }, { eng: "Light Leaks", thai: "แสงรั่ว", desc: "แถบแสงสีต่างๆ ที่ปรากฏขึ้นที่ขอบภาพ เหมือนแสงรั่วเข้าฟิล์มเก่า ให้ความรู้สึกอบอุ่น, ชวนฝัน" }, { eng: "Vignette", thai: "ขอบมืด", desc: "ทำให้ขอบของภาพมืดลงเล็กน้อย เพื่อดึงสายตาของผู้ชมให้โฟกัสไปที่จุดกึ่งกลางของภาพ" }, { eng: "Anamorphic Lens Flare", thai: "แฟลร์เลนส์อนามอร์ฟิก", desc: "แสงแฟลร์ที่เป็นเส้นแนวนอนยาว เป็นเอกลักษณ์ของเลนส์ภาพยนตร์ราคาแพง" }, { eng: "Chromatic Aberration", thai: "สีเหลื่อม", desc: "การที่ขอบของวัตถุมีสีรุ้งเล็กน้อย เหมือนเลนส์คุณภาพต่ำ ใช้สร้างสไตล์ย้อนยุคหรือไซไฟ" }, { eng: "Bokeh", thai: "โบเก้", desc: "ลักษณะของดวงไฟที่เบลอเป็นวงกลมสวยงามในฉากหลัง ทำให้ภาพดูนุ่มนวลและมีมิติ" }, { eng: "Slow Motion", thai: "ภาพช้า", desc: "ทำให้การเคลื่อนไหวช้าลงกว่าปกติ เพื่อเน้นย้ำอารมณ์, รายละเอียด, หรือความยิ่งใหญ่ของเหตุการณ์" }, { eng: "Fast Motion / Hyperlapse", thai: "ภาพเร่งความเร็ว", desc: "ทำให้การเคลื่อนไหวเร็วขึ้นกว่าปกติ เหมาะกับการแสดงฉากที่ใช้เวลานานให้สั้นลง" }, { eng: "Time-lapse", thai: "ไทม์แลปส์", desc: "การเร่งเวลาที่เร็วมากๆ เพื่อแสดงการเปลี่ยนแปลงที่เกิดขึ้นช้าๆ เช่น การเคลื่อนที่ของเมฆ, ดาว" }, { eng: "Bullet Time", thai: "หยุดเวลา", desc: "การหยุดการเคลื่อนไหวของฉากไว้ แล้วให้กล้องหมุนไปรอบๆ ตัวแบบ เหมือนในภาพยนตร์ The Matrix" }, { eng: "Motion Blur", thai: "ภาพเบลอจากการเคลื่อนไหว", desc: "ทำให้วัตถุที่เคลื่อนที่เร็วดูเบลอ เพื่อเพิ่มความสมจริงและความรู้สึกถึงความเร็ว" }, { eng: "Ghosting Trail / Afterimage", thai: "ภาพซ้อนตามหลัง", desc: "สร้างภาพซ้อนจางๆ ตามหลังวัตถุที่เคลื่อนที่เร็ว เหมาะกับฉากเหนือจริงหรือแสดงพลังพิเศษ" }, { eng: "Speed Lines", thai: "เส้นความเร็ว", desc: "เส้นที่ปรากฏขึ้นรอบๆ วัตถุเพื่อเน้นว่ากำลังเคลื่อนที่ด้วยความเร็วสูงมาก มักใช้ในอนิเมะ" }, { eng: "Sparks", thai: "ประกายไฟ", desc: "ประกายไฟที่กระเด็นออกมาจากการกระทบกันของโลหะหรือการระเบิด" }, { eng: "Magic Aura / Glowing Particles", thai: "ออร่าเวทมนตร์ / อนุภาคเรืองแสง", desc: "แสงเรืองรองหรืออนุภาคเล็กๆ ที่ลอยอยู่รอบตัวละครหรือวัตถุเพื่อแสดงถึงพลังเวทมนตร์" }, { eng: "Explosion", thai: "การระเบิด", desc: "การระเบิดของไฟ, ควัน, และเศษซากต่างๆ" }, { eng: "Shockwave", thai: "คลื่นกระแทก", desc: "คลื่นพลังงานที่มองเห็นได้ ซึ่งแผ่ออกมาจากจากการระเบิดหรือการใช้พลัง" }, { eng: "Energy Beams", thai: "ลำแสงพลังงาน", desc: "ลำแสงเลเซอร์หรือพลังงานที่ยิงออกมา" }, { eng: "Glitch Effect", thai: "เอฟเฟกต์ภาพสั่น/ผิดเพี้ยน", desc: "ทำให้ภาพดูเหมือนสัญญาณดิจิทัลกำลังล่ม มีเส้นหรือสีที่ผิดเพี้ยน เหมาะกับแนวไซไฟหรือสยองขวัญ" }, { eng: "Scan Lines", thai: "เส้นสแกนแบบจอเก่า", desc: "เส้นแนวนอนบางๆ ที่ปรากฏบนภาพ ทำให้ดูเหมือนกำลังมองผ่านจอโทรทัศน์หรือจอมอนิเตอร์รุ่นเก่า" }, { eng: "Heat Distortion / Haze", desc: "ภาพบิดเบี้ยวจากความร้อน", thai: "ทำให้ภาพดูสั่นไหวและบิดเบี้ยว เหมือนมองผ่านอากาศที่ร้อนจัด เช่น ในทะเลทราย" } ],
+                    atmosphere: [ { eng: "Fog", thai: "หมอก" }, { eng: "Mist", thai: "หมอกบาง" }, { eng: "Dust", thai: "ฝุ่น" }, { eng: "Sandstorm", thai: "พายุทราย" }, { eng: "Ash", thai: "เถ้าถ่าน" }, { eng: "Smoke", thai: "ควันไฟ" }, { eng: "Fire / Flames", thai: "เปลวไฟ" }, { eng: "Water splash", thai: "น้ำกระเซ็น" }, { eng: "Ripples", thai: "คลื่นนุ่ม ๆ" }, { eng: "Sunlight rays", thai: "ลำแสงแดด" }, { eng: "God rays", thai: "แสงจากสวรรค์" }, { eng: "Fireflies", thai: "หิ่งห้อย" }, { eng: "Particles", thai: "อนุภาคลอยในอากาศ" }, { eng: "Aurora / Northern lights", thai: "แสงเหนือ" }, { eng: "Moonlight glow", thai: "แสงจันทร์เรืองรอง" } ],
+                    weather: [ { eng: "Clear", thai: "ฟ้าใส" }, { eng: "Sunny", thai: "แดดจ้า" }, { eng: "Cloudy", thai: "มีเมฆมาก" }, { eng: "Overcast", thai: "เมฆครึ้ม" }, { eng: "Rain", thai: "ฝนตก" }, { eng: "Drizzle", thai: "ฝนปรอย" }, { eng: "Storm / Thunderstorm", thai: "พายุ / ฝนฟ้าคะนอง" }, { eng: "Lightning", thai: "ฟ้าผ่า" }, { eng: "Snow", thai: "หิมะ" }, { eng: "Blizzard", thai: "พายุหิมะ" }, { eng: "Wind / Strong breeze", thai: "ลมแรง" }, { eng: "Spring", thai: "ฤดูใบไม้ผลิ" }, { eng: "Summer", thai: "ฤดูร้อน" }, { eng: "Autumn / Fall", thai: "ฤดูใบไม้ร่วง" }, { eng: "Winter", thai: "ฤดูหนาว" }, { eng: "Rainy Season / Monsoon", thai: "ฤดูฝน" }, { eng: "Dry Season", thai: "ฤดูแล้ง" }, { eng: "Harvest Season", thai: "ฤดูเก็บเกี่ยว" }, { eng: "Storm Season / Typhoon", thai: "ฤดูพายุ" }, ],
+                    timeOfDay: [ { eng: "Dawn / Sunrise", thai: "รุ่งสาง / พระอาทิตย์ขึ้น" }, { eng: "Early Morning", thai: "เช้าตรู่" }, { eng: "Morning", thai: "ช่วงเช้า" }, { eng: "Late Morning", thai: "สาย" }, { eng: "Noon / Midday", thai: "เที่ยงวัน" }, { eng: "Afternoon", thai: "ช่วงบ่าย" }, { eng: "Evening / Sunset", thai: "เย็น / พระอาทิตย์ตก" }, { eng: "Dusk / Twilight", thai: "พลบค่ำ / แสงสุดท้าย" }, { eng: "Night", thai: "กลางคืน" }, { eng: "Midnight", thai: "เที่ยงคืน" }, { eng: "Late Night", thai: "ดึกมาก" }, ],
+                    moodTone: [ { eng: "Joyful", thai: "ร่าเริง / สดใส" }, { eng: "Romantic", thai: "โรแมนติก" }, { eng: "Sad", thai: "เศร้า / เหงา" }, { eng: "Tense", thai: "ตึงเครียด" }, { eng: "Terrifying", thai: "น่ากลัว / หวาดผวา" }, { eng: "Eerie", thai: "หลอน / ไม่สบายใจ" }, { eng: "Peaceful", thai: "สงบ / ร่มเย็น" }, { eng: "Hopeful", thai: "เต็มไปด้วยความหวัง" }, { eng: "Angry", thai: "โกรธ / เดือดดาล" }, { eng: "Mysterious", thai: "ลึกลับ" }, { eng: "Epic", thai: "ยิ่งใหญ่อลังการ" }, { eng: "Tragic", thai: "โศกนาฏกรรม" }, { eng: "Playful", thai: "ขี้เล่น / ขบขัน" } ],
+                    lighting: [ { eng: "Dramatic Lighting", thai: "แสงดราม่า / เน้นอารมณ์" }, { eng: "Low-key Lighting", thai: "แสงน้อย / เงาเด่น" }, { eng: "High-key Lighting", thai: "แสงจ้า / สดใส" }, { eng: "Backlight Silhouette", thai: "แสงย้อนทำให้เป็นเงาดำ" }, { eng: "Candlelight / Firelight", thai: "แสงเทียน / แสงไฟธรรมชาติ" }, { eng: "Underlit / Shadow from below", thai: "แสงจากล่างขึ้นบน (ลึกลับ / หลอน)" }, { eng: "Colored Lighting (Red / Blue / Green)", thai: "แสงสี (แดง / น้ำเงิน / เขียว)" }, { eng: "Flickering Light", thai: "แสงกระพริบ (ไฟกะพริบ / คบเพลิง)" }, { eng: "Golden Hour", thai: "ช่วงแสงทอง (ก่อนพระอาทิตย์ขึ้นหรือตก)" }, { eng: "Blue Hour", thai: "แสงน้ำเงินหลังพระอาทิตย์ตก" }, ],
+                    lensType: [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน", desc: "ให้มุมมองภาพที่เป็นธรรมชาติและสมจริงที่สุด ไม่มีความบิดเบี้ยว" }, { eng: "Wide-angle Lens", thai: "เลนส์มุมกว้าง", desc: "เก็บภาพในมุมที่กว้างกว่าสายตามนุษย์ ทำให้สถานที่ดูยิ่งใหญ่" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้", desc: "ดึงวัตถุที่อยู่ไกลให้เข้ามาใกล้ และสร้างเอฟเฟกต์ฉากหลังเบลอ (Bokeh) ได้ดี" }, { eng: "Prime Lens", thai: "เลนส์ไพรม์", desc: "เลนส์ที่ไม่สามารถซูมได้ แต่ให้คุณภาพของภาพที่คมชัดสูงสุด" }, { eng: "Zoom Lens", thai: "เลนส์ซูม", desc: "สามารถเปลี่ยนระยะการมองเห็นได้โดยไม่ต้องเปลี่ยนเลนส์ มีความยืดหยุ่นสูง" }, { eng: "Fisheye Lens", thai: "เลนส์ฟิชอาย", desc: "เลนส์มุมกว้างพิเศษที่ให้ภาพโค้งงอ สร้างมุมมองที่แปลกตา" }, { eng: "Macro Lens", thai: "เลนส์มาโคร", desc: "ใช้สำหรับถ่ายวัตถุในระยะใกล้มากๆ เพื่อให้เห็นรายละเอียดเล็กๆ" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก", desc: "เลนส์ที่ใช้ในวงการภาพยนตร์ ให้ภาพ Widescreen และแฟลร์ที่เป็นเส้น" }, { eng: "Deep Depth of Field", thai: "ชัดลึก/ชัดทั้งภาพ", desc: "ทำให้ภาพคมชัดทั้งหมด ตั้งแต่วัตถุใกล้สุดไปจนถึงฉากหลังไกลสุด" }, { eng: "Shallow Depth of Field", thai: "ชัดตื้น/ฉากหลังเบลอ", desc: "ทำให้ตัวแบบหลักคมชัด ในขณะที่ฉากหน้าและฉากหลังเบลอ" } ],
+                    quality: [ { eng: "HD (High Definition)", thai: "ความละเอียดสูง (HD)" }, { eng: "4K / Ultra HD", thai: "ความละเอียด 4K" }, { eng: "8K Resolution", thai: "ความละเอียด 8K" }, { eng: "Cinematic Quality", thai: "คุณภาพระดับภาพยนตร์" }, { eng: "Film Grain", thai: "เม็ดฟิล์ม / ความรู้สึกของฟิล์มเก่า" }, { eng: "High Dynamic Range (HDR)", thai: "ช่วงแสงกว้าง (รายละเอียดมืด-สว่าง)" }, { eng: "Soft focus", thai: "โฟกัสนุ่ม" }, { eng: "Glow effect", thai: "เรืองแสงเบาๆ" } ]
+                };
+                // BUG FIX: Define the missing character field labels object for text export
+                // This object maps internal keys to human-readable Thai labels.
+                const characterFieldLabels = {
+                    overall: { appearance: "ลักษณะตัวละคร", facialShape: "ลักษณะใบหน้า", expression: "สีหน้า", age: "อายุ", height: "ความสูง", bodyShape: "รูปร่าง", skinColor: "สีผิว", hairStyle: "ทรงผม", eyebrows: "คิ้ว", eyes: "ตา", nose: "จมูก", lips: "ริมฝีปาก" },
+                    clothing: { outerwear: "เสื้อตัวนอก", innerwear: "เสื้อด้านใน", pants: "กางเกง", shoes: "รองเท้า" },
+                    accessories: { wristDevice: "อุปกรณ์ข้อมือ", glasses: "แว่นตา", gloves: "ถุงมือ", tools: "เครื่องมือ/อาวุธ" }
+                };
+                const initialSceneState = {
+                    characters: [], actionSequence: [''], dialogueEnabled: false, dialogueSequence: [],
+                    locationSelect: '', locationInput: '', atmosphereSelect: '', atmosphereInput: '',
+                    timeOfDaySelect: '', timeOfDayInput: '', weatherSelect: '', weatherInput: '',
+                    mediaTypeSelect: '', genreSelect: '', styleSelect: '', styleInput: '',
+                    moodToneSelect: '', moodToneInput: '', lightingSelect: '', lightingInput: '',
+                    shotTypeSelect: '', shotTypeInput: '', cameraAngleSelect: '', cameraAngleInput: '',
+                    cameraMovementSelect: '', cameraMovementInput: '', lensTypeSelect: '', lensTypeInput: '',
+                    visualFxSelect: '', visualFxInput: '', soundDesignSelect: '', soundDesignInput: '',
+                    negativePromptInput: '', hardRulesInput: ''
+                };
+                const initialAppState = {
+                    currentProjectName: 'ฉบับร่าง (Unsaved)',
+                    characters: [], environments: [],
+                    scene: { ...initialSceneState },
+                    project: { mode: 'video', duration: 8, fps: 24, aspectRatio: '16:9', qualitySelect: '4K / Ultra HD', qualityCustom: '' }
+                };
+                let appState = JSON.parse(JSON.stringify(initialAppState));
+                let userId;
+
+                const characterList = document.getElementById('character-list');
+                const environmentList = document.getElementById('environment-list');
+                const sceneCharactersList = document.getElementById('scene-characters-list');
+                const actionSequenceList = document.getElementById('action-sequence-list');
+                const dialogueList = document.getElementById('dialogue-list');
+                const promptPreview = document.getElementById('prompt-preview');
+                const currentProjectNameEl = document.getElementById('current-project-name');
+                const userIdDisplay = document.getElementById('user-id-display');
+                const shotTypeSelect = document.getElementById('shot-type-select');
+                const lensTypeSelect = document.getElementById('lens-type-select');
+                const shotTypeWarning = document.getElementById('shot-type-warning');
+
+                // Project Input for file name
+                const projectNameInput = document.getElementById('project-name-input');
+                const saveProjectBtn = document.getElementById('save-project-btn');
+                const loadJsonInput = document.getElementById('load-json-input'); // New element
+
+                // Modal elements
+                const messageModal = document.getElementById('message-modal');
+                const messageModalTitle = document.getElementById('message-modal-title');
+                const messageModalText = document.getElementById('message-modal-text');
+                const messageModalCloseBtn = document.getElementById('message-modal-close-btn');
+                const confirmModal = document.getElementById('confirm-modal');
+                const confirmModalTitle = document.getElementById('confirm-modal-title');
+                const confirmModalText = document.getElementById('confirm-modal-text');
+                const confirmModalCancelBtn = document.getElementById('confirm-modal-cancel-btn');
+                const confirmModalConfirmBtn = document.getElementById('confirm-modal-confirm-btn');
+                const cameraAngleInfoModal = document.getElementById('camera-angle-info-modal');
+                const cameraAngleInfoTitle = document.getElementById('camera-angle-info-title');
+                const cameraAngleInfoContent = document.getElementById('camera-angle-info-content');
+                const closeCameraAngleInfoBtn = document.getElementById('close-camera-angle-info-btn');
+
+                function showMessageModal(title, message) {
+                    messageModalTitle.textContent = title;
+                    messageModalText.textContent = message;
+                    messageModal.classList.remove('hidden');
+                }
+                messageModalCloseBtn.addEventListener('click', () => messageModal.classList.add('hidden'));
+
+                // FIX: Custom confirm modal logic
+                function showConfirmModal(title, message, onConfirm) {
+                    confirmModalTitle.textContent = title;
+                    confirmModalText.textContent = message;
+                    confirmModal.classList.remove('hidden');
+
+                    const confirmHandler = () => {
+                        onConfirm();
+                        hideConfirmModal();
+                    };
+
+                    const hideConfirmModal = () => {
+                        confirmModal.classList.add('hidden');
+                        confirmModalConfirmBtn.removeEventListener('click', confirmHandler);
+                        confirmModalCancelBtn.removeEventListener('click', hideConfirmModal);
+                    };
+
+                    confirmModalConfirmBtn.addEventListener('click', confirmHandler);
+                    confirmModalCancelBtn.addEventListener('click', hideConfirmModal);
+                }
+
+                // Await Firebase auth state change to get a user ID
+                await new Promise(resolve => {
+                    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+                        if (user) {
+                            userId = user.uid;
+                        } else {
+                            try {
+                                const result = await signInAnonymously(auth);
+                                userId = result.user.uid;
+                            } catch (error) {
+                                console.error("Anonymous sign-in failed:", error);
+                                // Fallback to a non-persistent ID if sign-in fails
+                                userId = 'anonymous_' + Date.now();
+                            }
+                        }
+                        userIdDisplay.textContent = `User ID: ${userId}`;
+                        resolve();
+                        unsubscribe();
+                    });
+                });
+
+                function populateSelect(elementId, options) {
+                    const select = document.getElementById(elementId);
+                    select.innerHTML = '<option value="">-- เลือก --</option>';
+                    options.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt.eng;
+                        if (opt.desc) {
+                             option.textContent = `${opt.eng} (${opt.thai}) - ${opt.desc}`;
+                        } else {
+                             option.textContent = `${opt.eng} (${opt.thai})`;
+                        }
+                        select.appendChild(option);
+                    });
+                }
+
+                Object.keys(dropdownOptions).forEach(key => {
+                    const selectId = key.replace(/([A-Z])/g, '-$1').toLowerCase() + '-select';
+                    if (document.getElementById(selectId) && !key.startsWith('mediaType')) {
+                        populateSelect(selectId, dropdownOptions[key]);
+                    }
+                });
+
+                function renderCurrentProjectName() {
+                    if(currentProjectNameEl) {
+                        // For local save, the name displayed is always "Draft" unless restored from an exported JSON, but we keep it simple.
+                        currentProjectNameEl.textContent = appState.currentProjectName || 'ฉบับร่าง (Unsaved)';
+                    }
+                }
+
+                function renderCharacters() {
+                    characterList.innerHTML = '';
+                    if (appState.characters.length === 0) {
+                        characterList.innerHTML = '<p class="text-sm text-gray-500 text-center p-4">ยังไม่มีตัวละคร</p>';
+                    }
+                    appState.characters.forEach((char, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'asset-item';
+                        div.dataset.id = char.id;
+                        div.innerHTML = `
+                            <span class="handle"><i class="fas fa-grip-vertical"></i></span>
+                            <span class="flex-grow font-semibold">${char.name}</span>
+                            <button class="btn-icon export-char-text-btn" data-index="${index}" title="Export เป็น Text"><i class="fas fa-file-alt"></i></button>
+                            <button class="btn-icon export-char-prompt-btn" data-index="${index}" title="Export เป็น Prompt ไทย"><i class="fas fa-comment-dots"></i></button>
+                            <button class="btn-icon export-char-json-btn" data-index="${index}" title="Export เป็น JSON"><i class="fas fa-code"></i></button>
+                            <button class="btn-icon edit-char-btn" data-index="${index}" title="แก้ไข"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon remove-char-btn" data-index="${index}" title="ลบ"><i class="fas fa-trash-alt"></i></button>
+                        `;
+                        characterList.appendChild(div);
+                    });
+                }
+
+                function renderEnvironments() {
+                    environmentList.innerHTML = '';
+                    if (appState.environments.length === 0) {
+                        environmentList.innerHTML = '<p class="text-sm text-gray-500 text-center p-4">ยังไม่มีสถานที่</p>';
+                    }
+                    appState.environments.forEach((env, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'asset-item';
+                        div.dataset.id = env.id;
+                        div.innerHTML = `
+                            <span class="handle"><i class="fas fa-grip-vertical"></i></span>
+                            <span class="flex-grow font-semibold">${env.name}</span>
+                            <button class="btn-icon preview-env-btn" data-index="${index}" title="ดูรายละเอียด"><i class="fas fa-eye"></i></button>
+                            <button class="btn-icon edit-env-btn" data-index="${index}" title="แก้ไข"><i class="fas fa-edit"></i></button>
+                            <button class="btn-icon remove-env-btn" data-index="${index}" title="ลบ"><i class="fas fa-trash-alt"></i></button>
+                        `;
+                        environmentList.appendChild(div);
+                    });
+                    renderLocationDropdown();
+                }
+
+                function renderLocationDropdown() {
+                    const locationSelect = document.getElementById('location-select');
+                    const currentVal = appState.scene.locationSelect;
+                    locationSelect.innerHTML = '<option value="">-- เลือกจากคลัง --</option>';
+                    appState.environments.forEach(env => {
+                        const option = document.createElement('option');
+                        option.value = env.desc; // The value IS the description for the prompt
+                        option.textContent = env.name; // The user sees the name
+                        locationSelect.appendChild(option);
+                    });
+                    locationSelect.value = currentVal;
+                }
+
+                function renderSceneCharacters() {
+                    sceneCharactersList.innerHTML = '';
+                    if (appState.scene.characters.length === 0) {
+                        sceneCharactersList.innerHTML = '<p class="text-sm text-gray-500 text-center p-2">ยังไม่มีตัวละครในฉาก</p>';
+                    }
+                    appState.scene.characters.forEach((sceneChar, index) => {
+                        const fullChar = appState.characters.find(c => c.id === sceneChar.id);
+                        if (!fullChar) return;
+
+                        const div = document.createElement('div');
+                        div.className = 'p-3 bg-gray-100 rounded-lg flex items-center gap-4';
+                        div.innerHTML = `
+                            <span class="font-bold flex-shrink-0">${fullChar.name}</span>
+                            <textarea data-char-id="${fullChar.id}" class="form-textarea scene-char-action-input flex-grow" rows="1" placeholder="การกระทำของตัวละครนี้...">${sceneChar.action}</textarea>
+                            <button class="btn-icon remove-char-from-scene-btn" data-index="${index}"><i class="fas fa-times-circle text-red-500"></i></button>
+                        `;
+                        sceneCharactersList.appendChild(div);
+                    });
+                }
+
+                function renderActionSequence() {
+                    actionSequenceList.innerHTML = '';
+                    appState.scene.actionSequence.forEach((step, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'flex items-center gap-2';
+                        div.innerHTML = `
+                            <span class="font-semibold text-gray-500">${index + 1}.</span>
+                            <textarea class="form-textarea action-step-input" data-index="${index}" rows="1" placeholder="อธิบายเหตุการณ์...">${step}</textarea>
+                            <button class="btn-icon remove-action-step-btn" data-index="${index}"><i class="fas fa-trash-alt text-red-500"></i></button>
+                        `;
+                        actionSequenceList.appendChild(div);
+                    });
+                    actionSequenceList.querySelectorAll('textarea').forEach(textarea => {
+                        setTimeout(() => autoResizeTextarea(textarea), 0);
+                    });
+                }
+
+                function renderDialogueSequence() {
+                    dialogueList.innerHTML = '';
+                    const sceneChars = appState.scene.characters.map(sc => appState.characters.find(c => c.id === sc.id)).filter(Boolean);
+
+                    appState.scene.dialogueSequence.forEach((line, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'p-3 bg-gray-100 rounded-lg space-y-2';
+
+                        let speakerOptions = '<option value="">-- เลือกผู้พูด --</option>';
+                        sceneChars.forEach(c => {
+                            speakerOptions += `<option value="${c.id}" ${line.speakerId === c.id ? 'selected' : ''}>${c.name}</option>`;
+                        });
+
+                        div.innerHTML = `
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-gray-500">${index + 1}.</span>
+                                <select class="form-select dialogue-speaker-select" data-index="${index}">${speakerOptions}</select>
+                                <button class="btn-icon remove-dialogue-btn" data-index="${index}"><i class="fas fa-trash-alt text-red-500"></i></button>
+                            </div>
+                            <textarea class="form-textarea dialogue-line-input" data-index="${index}" rows="1" placeholder="บทพูด...">${line.line}</textarea>
+                            <div class="grid grid-cols-2 gap-2">
+                                <textarea class="form-textarea dialogue-accent-input" data-index="${index}" rows="1" placeholder="สำเนียง/ภาษา...">${line.accent}</textarea>
+                                <textarea class="form-textarea dialogue-tone-input" data-index="${index}" rows="1" placeholder="ลักษณะน้ำเสียง...">${line.tone}</textarea>
+                            </div>
+                        `;
+                        dialogueList.appendChild(div);
+                    });
+                    dialogueList.querySelectorAll('textarea').forEach(textarea => {
+                        setTimeout(() => autoResizeTextarea(textarea), 0);
+                    });
+                }
+
+                function updateUIFromState() {
+                    for (const key in appState.scene) {
+                        const element = document.getElementById(key.replace(/([A-Z])/g, '-$1').toLowerCase());
+                         if (element && !['characters', 'actionSequence', 'dialogueSequence', 'dialogueEnabled'].includes(key)) {
+                             element.value = appState.scene[key] || '';
+                         }
+                    }
+                    document.getElementById('enable-dialogue-toggle').checked = appState.scene.dialogueEnabled;
+                    document.getElementById('dialogue-section').style.display = appState.scene.dialogueEnabled ? 'block' : 'none';
+
+                    for (const key in appState.project) {
+                        const element = document.getElementById(`${key.replace(/([A-Z])/g, '-$1').toLowerCase()}-input`) || document.getElementById(`${key.replace(/([A-Z])/g, '-$1').toLowerCase()}-select`);
+                        if (element && key !== 'mode') {
+                            element.value = appState.project[key];
+                        }
+                    }
+
+                    renderCharacters();
+                    renderEnvironments();
+                    renderSceneCharacters();
+                    renderActionSequence();
+                    renderDialogueSequence();
+                    renderCurrentProjectName();
+
+                    resizeAllTextareas();
+                }
+
+                function formatCharacterForPrompt(char) {
+                    if (!char) return '';
+                    const parts = [];
+                    if (char.characterType === 'non-human') {
+                        if(char.type && String(char.type).trim()) parts.push(`ประเภท: ${char.type}`);
+                        if(char.description && String(char.description).trim()) parts.push(`คำอธิบาย: ${char.description}`);
+                    } else { // Human or undefined (old data)
+                        if (char.details) {
+                            ['overall', 'clothing', 'accessories'].forEach(category => {
+                                if (char.details[category]) {
+                                    Object.entries(char.details[category]).forEach(([key, value]) => {
+                                        if (value && String(value).trim()) {
+                                            const label = (characterFieldLabels[category] && characterFieldLabels[category][key]) || key;
+                                            parts.push(`${label}: ${value}`);
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    }
+                    return parts.filter(Boolean).join(', ');
+                }
+
+                function generatePrompt() {
+                    const s = appState.scene;
+                    const p = appState.project;
+
+                    let previewHTML = '<div class="space-y-2">';
+                    const addPartToPreview = (label, value) => {
+                        if (value) {
+                            const stringValue = String(value);
+                            if (stringValue.trim()) {
+                                const displayValue = stringValue.replace(/\n/g, '<br>');
+                                previewHTML += `<div><strong class="text-gray-500">${label}:</strong> ${displayValue}</div>`;
+                            }
+                        }
+                    };
+
+                    const combine = (key) => {
+                        const selectVal = s[`${key}Select`];
+                        const inputVal = s[`${key}Input`];
+                        if (selectVal && inputVal && selectVal === inputVal) {
+                            return inputVal;
+                        }
+                        return [selectVal, inputVal].filter(Boolean).join(', ');
+                    };
+
+                    addPartToPreview('Type', s.mediaTypeSelect);
+                    addPartToPreview('Genre', s.genreSelect);
+                    addPartToPreview('Style', [s.styleSelect, s.styleInput].filter(Boolean).join(', '));
+
+                    let characterActions = s.characters.map(sceneChar => {
+                        const fullChar = appState.characters.find(c => c.id === sceneChar.id);
+                        if (!fullChar) return null;
+                        const fullDescription = formatCharacterForPrompt(fullChar);
+                        let text = `<strong>${fullChar.name}</strong>`;
+                        if(fullDescription) text += ` (${fullDescription})`;
+                        if(sceneChar.action) text += ` is ${sceneChar.action}`;
+                        return text;
+                    }).filter(Boolean).join('. ');
+                    addPartToPreview('Characters', characterActions);
+
+                    if (p.mode === 'video') {
+                        let actionSequence = s.actionSequence.filter(Boolean).join(' -> ');
+                        addPartToPreview('Action Sequence', actionSequence);
+                    }
+
+                    if (p.mode === 'video' && s.dialogueEnabled && s.dialogueSequence.length > 0) {
+                        let dialogue = s.dialogueSequence.map((line, i) => {
+                            const speaker = appState.characters.find(c => c.id === line.speakerId);
+                            if (!speaker) return null;
+
+                            // Build a details string for accent and tone if they exist
+                            const details = [];
+                            if (line.accent && line.accent.trim()) {
+                                details.push(`สำเนียง/ภาษา: ${line.accent}`);
+                            }
+                            if (line.tone && line.tone.trim()) {
+                                details.push(`ลักษณะน้ำเสียง: ${line.tone}`);
+                            }
+                            const detailsString = details.length > 0 ? ` <span class="text-gray-500">(${details.join(', ')})</span>` : '';
+
+                            return `${i+1}. <strong>${speaker.name}:</strong> "${line.line}"${detailsString}`;
+                        }).filter(Boolean).join('<br>');
+                        addPartToPreview('Dialogue', dialogue);
+                    }
+
+                    addPartToPreview('Location', combine('location'));
+                    addPartToPreview('Atmosphere', combine('atmosphere'));
+                    addPartToPreview('Time of Day', combine('timeOfDay'));
+                    addPartToPreview('Weather', combine('weather'));
+                    addPartToPreview('Mood/Tone', combine('moodTone'));
+                    addPartToPreview('Lighting', combine('lighting'));
+                    addPartToPreview('Shot Type', combine('shotType'));
+                    addPartToPreview('Camera Angle', combine('cameraAngle'));
+                    if (p.mode === 'video') {
+                        addPartToPreview('Camera Movement', combine('cameraMovement'));
+                    }
+                    addPartToPreview('Lens', combine('lensType'));
+                    addPartToPreview('Visual FX', combine('visualFx'));
+                    if (p.mode === 'video') {
+                        addPartToPreview('Sound Design', combine('soundDesign'));
+                    }
+                    addPartToPreview('Negative Prompt', s.negativePromptInput);
+                    addPartToPreview('Hard Rules', s.hardRulesInput);
+
+                    const qualityString = [p.qualitySelect, p.qualityCustom].filter(Boolean).join(', ');
+                    addPartToPreview('Quality', qualityString);
+                    addPartToPreview('Aspect Ratio', p.aspectRatio);
+                    if (p.mode === 'video') {
+                        addPartToPreview('Duration', p.duration + 's');
+                        addPartToPreview('FPS', p.fps);
+                    }
+
+                    previewHTML += '</div>';
+                    promptPreview.innerHTML = previewHTML;
+
+                    runSafetyCheck(promptPreview.innerText);
+                }
+
+                function generatePlainTextPrompt() {
+                    const s = appState.scene;
+                    const p = appState.project;
+
+                    const combine = (key) => {
+                        const selectVal = s[`${key}Select`];
+                        const inputVal = s[`${key}Input`];
+                        if (selectVal && inputVal && selectVal === inputVal) {
+                            return inputVal;
+                        }
+                        return [selectVal, inputVal].filter(Boolean).join(', ');
+                    };
+
+                    const promptParts = [];
+                    const addPart = (value) => {
+                        if (value && value.trim()) promptParts.push(value);
+                    };
+
+                    addPart(s.mediaTypeSelect);
+                    addPart(s.genreSelect);
+                    addPart([s.styleSelect, s.styleInput].filter(Boolean).join(', '));
+                    addPart(combine('shotType'));
+
+                    let characterActions = s.characters.map(sceneChar => {
+                        const fullChar = appState.characters.find(c => c.id === sceneChar.id);
+                        if (!fullChar) return null;
+                        const fullDescription = formatCharacterForPrompt(fullChar);
+                        let text = fullChar.name;
+                        if(fullDescription) text += ` (${fullDescription})`;
+                        if(sceneChar.action) text += ` is ${sceneChar.action}`;
+                        return text;
+                    }).filter(Boolean).join('. ');
+                    addPart(characterActions);
+
+                    if (p.mode === 'video') {
+                        addPart(s.actionSequence.filter(Boolean).join(' -> '));
+                    }
+
+                    if (p.mode === 'video' && s.dialogueEnabled && s.dialogueSequence.length > 0) {
+                        let dialogue = 'Dialogue Sequence: ' + s.dialogueSequence.map((line, i) => {
+                            const speaker = appState.characters.find(c => c.id === line.speakerId);
+                            if (!speaker) return null;
+                            return `${i+1}. ${speaker.name} says "${line.line}" (Accent: ${line.accent}, Tone: ${line.tone})`;
+                        }).filter(Boolean).join('. ');
+                        addPart(dialogue);
+                    }
+
+                    if (combine('location')) addPart(`in ${combine('location')}`);
+                    if (combine('atmosphere')) addPart(`with an atmosphere of ${combine('atmosphere')}`);
+                    if (combine('timeOfDay')) addPart(combine('timeOfDay'));
+                    if (combine('weather')) addPart(`with ${combine('weather')}`);
+                    if (combine('moodTone')) addPart(`${combine('moodTone')} mood`);
+                    if (combine('lighting')) addPart(combine('lighting'));
+                    if (combine('cameraAngle')) addPart(combine('cameraAngle'));
+                    if (p.mode === 'video' && combine('cameraMovement')) addPart(`camera ${combine('cameraMovement')}`);
+                    if (combine('lensType')) addPart(combine('lensType'));
+                    if (combine('visualFx')) addPart(`visual effects: ${combine('visualFx')}`);
+                    if (p.mode === 'video' && combine('soundDesign')) addPart(`sound design: ${combine('soundDesign')}`);
+                    if (p.mode === 'video') addPart('cinematic');
+
+                    const qualityString = [p.qualitySelect, p.qualityCustom].filter(Boolean).join(', ');
+                    addPart(qualityString);
+
+                    if (s.negativePromptInput) addPart(`--no ${s.negativePromptInput}`);
+                    if (s.hardRulesInput) addPart(`--rules "${s.hardRulesInput}"`);
+                    addPart(`--ar ${p.aspectRatio}`);
+
+                    return promptParts.filter(part => part && part.trim()).join('. ').replace(/\. ,/g,',').replace(/\s+/g, ' ').trim();
+                }
+
+                const safetyKeywords = ['blood', 'kill', 'gun', 'violent', 'nudity', 'sexual', 'เลือด', 'ฆ่า', 'ปืน', 'รุนแรง', 'โป๊']; // Example keywords
+                function runSafetyCheck(promptText) {
+                    const safetySection = document.getElementById('safety-check-section');
+                    const safetyIcon = document.getElementById('safety-icon');
+                    const safetyMessage = document.getElementById('safety-message');
+                    const copyBtn = document.getElementById('copy-prompt-btn');
+
+                    const lowerCasePrompt = promptText.toLowerCase();
+                    const foundWords = safetyKeywords.filter(word => lowerCasePrompt.includes(word));
+
+                    if (foundWords.length > 0) {
+                        safetySection.className = 'mb-4 p-3 rounded-lg flex items-start gap-3 bg-red-100 text-red-800';
+                        safetyIcon.className = 'fas fa-exclamation-triangle mt-1';
+                        safetyMessage.innerHTML = `<strong>คำเตือน:</strong> พบคำที่อาจละเมิดนโยบาย (${foundWords.join(', ')}). กรุณาแก้ไขก่อนใช้งาน`;
+                        copyBtn.disabled = true;
+                    } else {
+                        safetySection.className = 'mb-4 p-3 rounded-lg flex items-start gap-3 bg-green-100 text-green-800';
+                        safetyIcon.className = 'fas fa-check-circle mt-1';
+                        safetyMessage.innerHTML = '<strong>ปลอดภัย:</strong> ไม่พบคำที่อาจละเมิดนโยบาย';
+                        copyBtn.disabled = false;
+                    }
+                }
+
+                document.getElementById('add-character-btn').addEventListener('click', () => openCharacterModal(null));
+
+                document.getElementById('add-environment-btn').addEventListener('click', () => openEnvironmentModal(null));
+
+                characterList.addEventListener('click', e => {
+                    const removeBtn = e.target.closest('.remove-char-btn');
+                    const editBtn = e.target.closest('.edit-char-btn');
+                    const exportTextBtn = e.target.closest('.export-char-text-btn');
+                    const exportPromptBtn = e.target.closest('.export-char-prompt-btn');
+                    const exportJsonBtn = e.target.closest('.export-char-json-btn');
+
+                    if (removeBtn) {
+                        appState.characters.splice(removeBtn.dataset.index, 1);
+                        renderCharacters();
+                    } else if (editBtn) {
+                        openCharacterModal(parseInt(editBtn.dataset.index));
+                    } else if (exportTextBtn) {
+                        openAssetExportModal('character', parseInt(exportTextBtn.dataset.index), 'text');
+                    } else if (exportPromptBtn) {
+                        openAssetExportModal('character', parseInt(exportPromptBtn.dataset.index), 'prompt');
+                    } else if (exportJsonBtn) {
+                        openAssetExportModal('character', parseInt(exportJsonBtn.dataset.index), 'json');
+                    }
+                    generatePrompt();
+                });
+
+                environmentList.addEventListener('click', e => {
+                    const removeBtn = e.target.closest('.remove-env-btn');
+                    const editBtn = e.target.closest('.edit-env-btn');
+                    const previewBtn = e.target.closest('.preview-env-btn');
+
+                    if (removeBtn) {
+                        appState.environments.splice(removeBtn.dataset.index, 1);
+                        renderEnvironments();
+                    } else if (editBtn) {
+                        openEnvironmentModal(parseInt(editBtn.dataset.index));
+                    } else if (previewBtn) {
+                        openEnvironmentPreviewModal(parseInt(previewBtn.dataset.index));
+                    }
+                    generatePrompt();
+                });
+
+                document.getElementById('add-character-to-scene-btn').addEventListener('click', () => {
+                    openCharacterSelectionModal();
+                });
+
+                sceneCharactersList.addEventListener('click', e => {
+                    if(e.target.closest('.remove-char-from-scene-btn')) {
+                        const index = e.target.closest('.remove-char-from-scene-btn').dataset.index;
+                        appState.scene.characters.splice(index, 1);
+                        renderSceneCharacters();
+                        renderDialogueSequence();
+                        generatePrompt();
+                    }
+                });
+
+                sceneCharactersList.addEventListener('input', e => {
+                    if(e.target.classList.contains('scene-char-action-input')) {
+                        autoResizeTextarea(e.target);
+                        const charId = parseInt(e.target.dataset.charId);
+                        const sceneChar = appState.scene.characters.find(sc => sc.id === charId);
+                        if (sceneChar) {
+                            sceneChar.action = e.target.value;
+                            generatePrompt();
+                        }
+                    }
+                });
+
+                document.getElementById('add-action-step-btn').addEventListener('click', () => {
+                    appState.scene.actionSequence.push('');
+                    renderActionSequence();
+                });
+
+                actionSequenceList.addEventListener('click', e => {
+                    if (e.target.closest('.remove-action-step-btn')) {
+                        const index = e.target.closest('.remove-action-step-btn').dataset.index;
+                        appState.scene.actionSequence.splice(index, 1);
+                        renderActionSequence();
+                        generatePrompt();
+                    }
+                });
+
+                actionSequenceList.addEventListener('input', e => {
+                    if (e.target.classList.contains('action-step-input')) {
+                        autoResizeTextarea(e.target);
+                        const index = e.target.dataset.index;
+                        appState.scene.actionSequence[index] = e.target.value;
+                        generatePrompt();
+                    }
+                });
+
+                document.getElementById('enable-dialogue-toggle').addEventListener('change', e => {
+                    appState.scene.dialogueEnabled = e.target.checked;
+                    document.getElementById('dialogue-section').style.display = e.target.checked ? 'block' : 'none';
+
+                    const hardRulesInput = document.getElementById('hard-rules-input');
+                    const dialogueRule = "ตัวละครแต่ละตัวต้องพูดตามบทสนทนาและใช้ภาษา/สำเนียงตามที่ระบุไว้เท่านั้น";
+                    let currentRules = hardRulesInput.value;
+
+                    if (e.target.checked) {
+                        if (!currentRules.includes(dialogueRule)) {
+                            if (currentRules.trim().length > 0) {
+                                currentRules += '\n' + dialogueRule;
+                            } else {
+                                currentRules = dialogueRule;
+                            }
+                        }
+                        if (appState.scene.dialogueSequence.length === 0) {
+                            appState.scene.dialogueSequence.push({ speakerId: null, line: '', accent: '', tone: '' });
+                        }
+                    } else {
+                        const ruleRegex = new RegExp(`\\s*${dialogueRule}\\s*`, 'g');
+                        currentRules = currentRules.replace(ruleRegex, '').trim();
+                    }
+
+                    hardRulesInput.value = currentRules;
+                    appState.scene.hardRulesInput = currentRules;
+
+                    autoResizeTextarea(hardRulesInput);
+                    renderDialogueSequence();
+                    generatePrompt();
+                });
+
+                document.getElementById('add-dialogue-btn').addEventListener('click', () => {
+                    appState.scene.dialogueSequence.push({ speakerId: null, line: '', accent: '', tone: '' });
+                    renderDialogueSequence();
+                });
+
+                dialogueList.addEventListener('click', e => {
+                    if (e.target.closest('.remove-dialogue-btn')) {
+                        const index = e.target.closest('.remove-dialogue-btn').dataset.index;
+                        appState.scene.dialogueSequence.splice(index, 1);
+                        renderDialogueSequence();
+                        generatePrompt();
+                    }
+                });
+
+                dialogueList.addEventListener('input', e => {
+                    if (e.target.classList.contains('dialogue-line-input') || e.target.classList.contains('dialogue-accent-input') || e.target.classList.contains('dialogue-tone-input')) {
+                        autoResizeTextarea(e.target);
+                    }
+                    const index = e.target.dataset.index;
+                    if(e.target.classList.contains('dialogue-speaker-select')) appState.scene.dialogueSequence[index].speakerId = parseInt(e.target.value);
+                    if(e.target.classList.contains('dialogue-line-input')) appState.scene.dialogueSequence[index].line = e.target.value;
+                    if(e.target.classList.contains('dialogue-accent-input')) appState.scene.dialogueSequence[index].accent = e.target.value;
+                    if(e.target.classList.contains('dialogue-tone-input')) appState.scene.dialogueSequence[index].tone = e.target.value;
+                    generatePrompt();
+                });
+
+                document.querySelector('.flex.border-b').addEventListener('click', (e) => {
+                    if (e.target.classList.contains('tab-button')) {
+                        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                        e.target.classList.add('active');
+                        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.add('hidden'));
+                        document.getElementById(e.target.dataset.tab).classList.remove('hidden');
+                    }
+                });
+
+                document.getElementById('tab-content').addEventListener('input', e => {
+                    const target = e.target;
+                    const key = target.id.replace(/-([a-z])/g, g => g[1].toUpperCase());
+
+                    if (appState.scene.hasOwnProperty(key)) {
+                        appState.scene[key] = target.value;
+
+                        if (target.id === 'location-select') {
+                            const inputEl = document.getElementById('location-input');
+                            if (inputEl) {
+                                const selectedValue = target.value;
+                                inputEl.value = selectedValue;
+                                appState.scene.locationInput = selectedValue;
+                                 setTimeout(() => autoResizeTextarea(inputEl), 0);
+                            }
+                        }
+                         else if (target.id === 'location-input') {
+                            const selectEl = document.getElementById('location-select');
+                            if (selectEl.value !== '') {
+                                selectEl.value = '';
+                                appState.scene.locationSelect = '';
+                            }
+                        }
+                        generatePrompt();
+                    }
+                });
+
+                const cameraAngleSelect = document.getElementById('camera-angle-select');
+                cameraAngleSelect.addEventListener('change', e => {
+                    const selectedAngleValue = e.target.value;
+                    if (selectedAngleValue) {
+                        const angleData = dropdownOptions.cameraAngle.find(angle => angle.eng === selectedAngleValue);
+                        if (angleData && angleData.desc) {
+                            cameraAngleInfoTitle.textContent = `${angleData.eng} (${angleData.thai})`;
+                            const formattedDesc = angleData.desc
+                                .replace(/ลักษณะ:/g, '<strong>ลักษณะ:</strong>')
+                                .replace(/การใช้งานและผลกระทบ:/g, '<br><br><strong>การใช้งานและผลกระทบ:</strong>')
+                                .replace(/\n- /g, '<br>&bull; ')
+                                .replace(/\n/g, '<br>');
+                            cameraAngleInfoContent.innerHTML = formattedDesc;
+                            cameraAngleInfoModal.classList.remove('hidden');
+                        }
+                    }
+                });
+
+                closeCameraAngleInfoBtn.addEventListener('click', () => {
+                    cameraAngleInfoModal.classList.add('hidden');
+                });
+
+                document.querySelector('.lg\\:col-span-4').addEventListener('input', e => {
+                    const id = e.target.id;
+                    if (id === 'duration-input') appState.project.duration = e.target.value;
+                    else if (id === 'fps-input') appState.project.fps = e.target.value;
+                    else if (id === 'aspect-ratio-select' || id === 'aspect-ratio-image-select') appState.project.aspectRatio = e.target.value;
+                    else if (id === 'quality-select') appState.project.qualitySelect = e.target.value;
+                    else if (id === 'quality-custom-input') appState.project.qualityCustom = e.target.value;
+                    generatePrompt();
+                });
+
+                const lensOptions = {
+                    'Extreme Wide Shot': [ { eng: "Wide-angle Lens", thai: "เลนส์มุมกว้าง" }, { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Fisheye Lens", thai: "เลนส์ฟิชอาย" }, { eng: "Deep Depth of Field", thai: "ชัดลึก/ชัดทั้งภาพ" } ],
+                    'Wide Shot (Full Shot)': [ { eng: "Wide-angle Lens", thai: "เลนส์มุมกว้าง" }, { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Fisheye Lens", thai: "เลนส์ฟิชอาย" }, { eng: "Deep Depth of Field", thai: "ชัดลึก/ชัดทั้งภาพ" } ],
+                    'Medium Shot': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Deep Depth of Field", thai: "ชัดลึก/ชัดทั้งภาพ" }, { eng: "Shallow Depth of Field", thai: "ชัดตื้น/ฉากหลังเบลอ" } ],
+                    'Medium Close-Up': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Shallow Depth of Field", thai: "ชัดตื้น/ฉากหลังเบลอ" } ],
+                    'Close-Up': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Shallow Depth of Field", thai: "ชัดตื้น/ฉากหลังเบลอ" } ],
+                    'Extreme Close-Up': [ { eng: "Macro Lens", thai: "เลนส์มาโคร" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้" } ],
+                    'Point of View (POV) Shot': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Wide-angle Lens", thai: "เลนส์มุมกว้าง" }, { eng: "Fisheye Lens", thai: "เลนส์ฟิชอาย" } ],
+                    'Two-Shot': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Telephoto Lens", thai: "เลนส์เทเลโฟโต้" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" } ],
+                    'Group Shot': [ { eng: "Standard Lens", thai: "เลนส์มาตรฐาน" }, { eng: "Wide-angle Lens", thai: "เลนส์มุมกว้าง" }, { eng: "Anamorphic Lens", thai: "เลนส์อนามอร์ฟิก" }, { eng: "Deep Depth of Field", thai: "ชัดลึก/ชัดทั้งภาพ" } ]
+                };
+
+                const allLensOptions = dropdownOptions.lensType;
+
+                function updateLensOptions() {
+                    const shotType = shotTypeSelect.value;
+                    const currentLens = lensTypeSelect.value;
+                    lensTypeSelect.innerHTML = '<option value="">-- เลือก --</option>';
+                    const optionsToShow = (shotType && lensOptions[shotType]) ? lensOptions[shotType] : allLensOptions;
+
+                    optionsToShow.forEach(opt => {
+                        const option = document.createElement('option');
+                        option.value = opt.eng;
+                        const fullOpt = allLensOptions.find(o => o.eng === opt.eng) || opt;
+                        option.textContent = `${fullOpt.eng} (${fullOpt.thai})`;
+                        if (fullOpt.desc) option.textContent += ` - ${fullOpt.desc}`;
+                        lensTypeSelect.appendChild(option);
+                    });
+
+                    lensTypeSelect.disabled = false;
+                    if (lensTypeSelect.querySelector(`option[value="${currentLens}"]`)) {
+                        lensTypeSelect.value = currentLens;
+                    } else {
+                        lensTypeSelect.value = '';
+                    }
+                    appState.scene.lensTypeSelect = lensTypeSelect.value;
+                    generatePrompt();
+                    checkCameraLensCompatibility();
+                 }
+
+                function checkCameraLensCompatibility() {
+                    const shotType = shotTypeSelect.value;
+                    const lensType = lensTypeSelect.value;
+                    let warningMessage = '';
+                    if (shotType && lensType) {
+                        const allowedLenses = lensOptions[shotType]?.map(l => l.eng);
+                        if (allowedLenses && !allowedLenses.includes(lensType)) {
+                            warningMessage = `คำแนะนำ: ${shotType} อาจไม่เหมาะกับ ${lensType} ลองใช้: ${allowedLenses.join(', ')}`;
+                        }
+                    }
+                    shotTypeWarning.textContent = warningMessage;
+                    shotTypeWarning.classList.toggle('hidden', !warningMessage);
+                }
+
+                shotTypeSelect.addEventListener('change', updateLensOptions);
+                lensTypeSelect.addEventListener('change', () => {
+                    appState.scene.lensTypeSelect = lensTypeSelect.value;
+                    checkCameraLensCompatibility();
+                    generatePrompt();
+                });
+
+                Sortable.create(characterList, {
+                    animation: 150, handle: '.handle',
+                    onEnd: (evt) => {
+                        const item = appState.characters.splice(evt.oldIndex, 1)[0];
+                        appState.characters.splice(evt.newIndex, 0, item);
+                        renderCharacters();
+                    }
+                });
+
+                document.getElementById('copy-prompt-btn').addEventListener('click', () => {
+                    const textToCopy = promptPreview.innerText;
+                    const tempTextarea = document.createElement('textarea');
+                    tempTextarea.value = textToCopy;
+                    document.body.appendChild(tempTextarea);
+                    tempTextarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(tempTextarea);
+                    showMessageModal('คัดลอกสำเร็จ!', 'คัดลอก Prompt แล้ว');
+                });
+
+                document.getElementById('export-text-btn').addEventListener('click', () => {
+                    const text = generatePlainTextPrompt();
+                    const modal = document.getElementById('text-export-modal');
+                    document.getElementById('text-export-title').textContent = 'Export Prompt เป็น Text';
+                    const contentEl = document.getElementById('text-export-content');
+                    contentEl.value = text;
+                    modal.classList.remove('hidden');
+                    setTimeout(() => autoResizeTextarea(contentEl), 0);
+                });
+
+                document.getElementById('export-json-btn').addEventListener('click', () => {
+                    const jsonString = JSON.stringify(appState, null, 2);
+                    const modal = document.getElementById('text-export-modal');
+                    document.getElementById('text-export-title').textContent = 'Export Project เป็น JSON';
+                    const contentEl = document.getElementById('text-export-content');
+                    contentEl.value = jsonString;
+                    modal.classList.remove('hidden');
+                    setTimeout(() => autoResizeTextarea(contentEl), 0);
+                });
+
+                // --- START PRESET LOGIC (Uses LocalStorage) ---
+                const presetNameInput = document.getElementById('preset-name-input');
+                const savePresetBtn = document.getElementById('save-preset-btn');
+                const loadPresetSelect = document.getElementById('load-preset-select');
+
+                function renderCharacterPresets() {
+                    // Keep local storage for presets for simplicity
+                    const presets = JSON.parse(localStorage.getItem('gemini_ps_char_presets') || '{}');
+                    loadPresetSelect.innerHTML = '<option value="">-- โหลด Preset ตัวละคร --</option>';
+                    for (const name in presets) {
+                        const option = document.createElement('option');
+                        option.value = name;
+                        option.textContent = name;
+                        loadPresetSelect.appendChild(option);
+                    }
+                }
+
+                savePresetBtn.addEventListener('click', () => {
+                    const name = presetNameInput.value.trim();
+                    if (!name) return showMessageModal('แจ้งเตือน', 'กรุณาใส่ชื่อ Preset');
+                    const presets = JSON.parse(localStorage.getItem('gemini_ps_char_presets') || '{}');
+                    presets[name] = appState.characters;
+                    localStorage.setItem('gemini_ps_char_presets', JSON.stringify(presets));
+                    renderCharacterPresets();
+                    presetNameInput.value = '';
+                    showMessageModal('บันทึกสำเร็จ!', `บันทึก Preset ตัวละคร '${name}' แล้ว`);
+                });
+
+                loadPresetSelect.addEventListener('change', (e) => {
+                    const name = e.target.value;
+                    if (!name) return;
+                    const presets = JSON.parse(localStorage.getItem('gemini_ps_char_presets') || '{}');
+                    if (presets[name]) {
+                        appState.characters = presets[name];
+                        renderCharacters();
+                        generatePrompt();
+                    }
+                });
+                // --- END PRESET LOGIC ---
+
+
+                // --- START LOCAL SAVE/LOAD LOGIC ---
+                function resetApp() {
+                    appState = JSON.parse(JSON.stringify(initialAppState));
+                    projectNameInput.value = 'My_Gemini_Prompt'; // Reset default value
+                    updateUIFromState();
+                    generatePrompt();
+                }
+                
+                // 1. Save (Download JSON) Button Handler
+                saveProjectBtn.addEventListener('click', () => {
+                    let name = projectNameInput.value.trim();
+                    if (!name) {
+                        name = 'My_Gemini_Prompt';
+                        projectNameInput.value = name;
+                    }
+                    downloadJSONFile(appState, `${name}.json`);
+                    appState.currentProjectName = name;
+                    renderCurrentProjectName();
+                });
+                
+                // 2. Load JSON File Handler (New Feature)
+                loadJsonInput.addEventListener('change', (event) => {
+                    const file = event.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        try {
+                            const loadedData = JSON.parse(e.target.result);
+                            
+                            // Basic validation: check for necessary top-level keys
+                            if (!loadedData.characters || !loadedData.scene || !loadedData.project) {
+                                throw new Error("ไฟล์ JSON ไม่สมบูรณ์หรือไม่ถูกต้องสำหรับ Prompt Studio");
+                            }
+
+                            // Update appState, merging with initial state to ensure new keys exist
+                            appState = {
+                                ...JSON.parse(JSON.stringify(initialAppState)), // Ensure all properties exist
+                                ...loadedData,
+                                scene: { ...initialSceneState, ...loadedData.scene },
+                                project: { ...initialAppState.project, ...loadedData.project }
+                            };
+                            
+                            // Set project name from the file name
+                            let fileName = file.name.replace(/\.json$/i, '');
+                            appState.currentProjectName = `โหลดจาก: ${fileName}`;
+                            projectNameInput.value = fileName;
+
+                            updateUIFromState();
+                            generatePrompt();
+                            showMessageModal('โหลดสำเร็จ!', `โหลดโปรเจกต์ '${fileName}' เรียบร้อยแล้ว`);
+
+                        } catch (error) {
+                            console.error("Error loading JSON file:", error);
+                            showMessageModal('โหลดไม่สำเร็จ!', `เกิดข้อผิดพลาดในการประมวลผลไฟล์: ${error.message || 'รูปแบบไม่ถูกต้อง'}`);
+                        } finally {
+                            // Clear the file input so the user can load the same file again if needed
+                            loadJsonInput.value = ''; 
+                        }
+                    };
+                    reader.onerror = () => {
+                        showMessageModal('ข้อผิดพลาด', 'ไม่สามารถอ่านไฟล์ได้');
+                        loadJsonInput.value = ''; 
+                    };
+                    reader.readAsText(file);
+                });
+                
+                // Draft Logic (Uses LocalStorage)
+                const saveDraftBtn = document.getElementById('save-draft-btn');
+                const draftRestoreModal = document.getElementById('draft-restore-modal');
+                const restoreDraftBtn = document.getElementById('restore-draft-btn');
+                const discardDraftBtn = document.getElementById('discard-draft-btn');
+
+                saveDraftBtn.addEventListener('click', () => {
+                    appState.currentProjectName = 'ฉบับร่าง (Unsaved)';
+                    localStorage.setItem('gemini_ps_autosave_draft', JSON.stringify(appState));
+                    projectNameInput.value = 'My_Gemini_Prompt';
+                        updateUIFromState();
+                        const originalText = saveDraftBtn.innerHTML;
+                        saveDraftBtn.innerHTML = '<i class="fas fa-check mr-2"></i>บันทึกแล้ว!';
+                        saveDraftBtn.classList.replace('btn-secondary', 'btn-primary'); // Should be primary to secondary on success
+                        setTimeout(() => {
+                            saveDraftBtn.innerHTML = originalText;
+                            saveDraftBtn.classList.replace('btn-primary', 'btn-secondary'); // Should be primary after 2s
+                        }, 2000);
+                    });
+
+                function checkForDraft() {
+                    const draft = localStorage.getItem('gemini_ps_autosave_draft');
+                    if (draft && Object.keys(JSON.parse(draft)).length > 0) {
+                        draftRestoreModal.classList.remove('hidden');
+                    }
+                }
+
+                restoreDraftBtn.addEventListener('click', () => {
+                    const draft = JSON.parse(localStorage.getItem('gemini_ps_autosave_draft'));
+                    if (draft) {
+                        appState = { ...JSON.parse(JSON.stringify(initialAppState)), ...draft };
+                        appState.currentProjectName = 'ฉบับร่าง (Unsaved)';
+                            appState.scene = { ...initialSceneState, ...draft.scene };
+                            projectNameInput.value = 'My_Gemini_Prompt';
+                            updateUIFromState();
+                            generatePrompt();
+                        }
+                        draftRestoreModal.classList.add('hidden');
+                    });
+
+                discardDraftBtn.addEventListener('click', () => {
+                    localStorage.removeItem('gemini_ps_autosave_draft');
+                    draftRestoreModal.classList.add('hidden');
+                });
+                // --- END LOCAL SAVE/LOAD LOGIC ---
+
+
+                // Modal Logic
+                const charModal = document.getElementById('character-modal');
+                const charForm = document.getElementById('character-form');
+                const cancelCharBtn = document.getElementById('cancel-char-btn');
+                const envModal = document.getElementById('environment-modal');
+                const envForm = document.getElementById('environment-form');
+                const cancelEnvBtn = document.getElementById('cancel-env-btn');
+                const textExportModal = document.getElementById('text-export-modal');
+                const closeTextExportBtn = document.getElementById('close-text-export-btn');
+                const copyExportedTextBtn = document.getElementById('copy-exported-text-btn');
+                const envPreviewModal = document.getElementById('env-preview-modal');
+                const closeEnvPreviewBtn = document.getElementById('close-env-preview-btn');
+                const characterSelectModal = document.getElementById('character-select-modal');
+                const characterSelectList = document.getElementById('character-select-list');
+                const cancelCharSelectBtn = document.getElementById('cancel-char-select-btn');
+                const characterTypeSelect = document.getElementById('character-type-select');
+                const humanCharacterFields = document.getElementById('human-character-fields');
+                const nonHumanCharacterFields = document.getElementById('non-human-character-fields');
+
+                function autoResizeTextarea(element) {
+                    if (!element || typeof element.style === 'undefined') return;
+                    element.style.height = 'auto';
+                    element.style.height = (element.scrollHeight) + 'px';
+                }
+
+                function resizeAllTextareas() {
+                     document.querySelectorAll('textarea').forEach(textarea => {
+                          setTimeout(() => autoResizeTextarea(textarea), 0);
+                     });
+                }
+
+                document.getElementById('app').addEventListener('input', (e) => {
+                    if (e.target.tagName.toLowerCase() === 'textarea') {
+                        autoResizeTextarea(e.target);
+                    }
+                });
+
+                characterTypeSelect.addEventListener('change', (e) => {
+                    const isHuman = e.target.value === 'human';
+                    humanCharacterFields.style.display = isHuman ? 'block' : 'none';
+                    nonHumanCharacterFields.style.display = isHuman ? 'none' : 'block';
+                });
+
+                function openCharacterModal(index) {
+                    charForm.reset();
+                    if (index !== null && appState.characters[index]) {
+                        const char = appState.characters[index];
+                        document.getElementById('character-modal-title').textContent = 'แก้ไขตัวละคร';
+                        document.getElementById('char-id-input').value = char.id;
+                        document.getElementById('char-index-input').value = index;
+                        document.getElementById('char-name-input').value = char.name;
+                        document.getElementById('char-token-input').value = char.token;
+
+                        const isHuman = char.characterType === 'human' || !char.characterType;
+                        characterTypeSelect.value = isHuman ? 'human' : 'non-human';
+
+                        if (isHuman) {
+                            humanCharacterFields.style.display = 'block';
+                            nonHumanCharacterFields.style.display = 'none';
+                            if (char.details) {
+                                for (const category in char.details) {
+                                    for (const key in char.details[category]) {
+                                        const elementId = `char-${category}-${key}`;
+                                        const element = document.getElementById(elementId);
+                                        if (element) {
+                                            element.value = char.details[category][key] || '';
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            humanCharacterFields.style.display = 'none';
+                            nonHumanCharacterFields.style.display = 'block';
+                            document.getElementById('char-type').value = char.type || '';
+                            document.getElementById('char-description').value = char.description || '';
+                        }
+
+                    } else {
+                        document.getElementById('character-modal-title').textContent = 'เพิ่มตัวละครใหม่';
+                        document.getElementById('char-index-input').value = '';
+                        document.getElementById('char-id-input').value = Date.now();
+                        characterTypeSelect.value = 'human';
+                        humanCharacterFields.style.display = 'block';
+                        nonHumanCharacterFields.style.display = 'none';
+                    }
+                    resizeAllTextareas();
+                    charModal.classList.remove('hidden');
+                }
+
+                function closeCharacterModal() {
+                    charModal.classList.add('hidden');
+                }
+
+                charForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const index = document.getElementById('char-index-input').value;
+                    const charType = characterTypeSelect.value;
+                    let charData = {
+                        id: parseInt(document.getElementById('char-id-input').value),
+                        name: document.getElementById('char-name-input').value,
+                        token: document.getElementById('char-token-input').value,
+                        characterType: charType,
+                    };
+
+                    if (charType === 'human') {
+                        charData.details = {
+                            overall: {
+                                appearance: document.getElementById('char-overall-appearance').value, facialShape: document.getElementById('char-overall-facialShape').value, expression: document.getElementById('char-overall-expression').value,
+                                age: document.getElementById('char-overall-age').value, height: document.getElementById('char-overall-height').value,
+                                bodyShape: document.getElementById('char-overall-bodyShape').value, skinColor: document.getElementById('char-overall-skinColor').value,
+                                hairStyle: document.getElementById('char-overall-hairStyle').value, eyebrows: document.getElementById('char-overall-eyebrows').value,
+                                eyes: document.getElementById('char-overall-eyes').value, nose: document.getElementById('char-overall-nose').value,
+                                lips: document.getElementById('char-overall-lips').value,
+                            },
+                            clothing: {
+                                outerwear: document.getElementById('char-clothing-outerwear').value, innerwear: document.getElementById('char-clothing-innerwear').value,
+                                pants: document.getElementById('char-clothing-pants').value, shoes: document.getElementById('char-clothing-shoes').value,
+                            },
+                            accessories: {
+                                wristDevice: document.getElementById('char-accessories-wristDevice').value, glasses: document.getElementById('char-accessories-glasses').value,
+                                gloves: document.getElementById('char-accessories-gloves').value, tools: document.getElementById('char-accessories-tools').value,
+                            }
+                        };
+                    } else {
+                        charData.type = document.getElementById('char-type').value;
+                        charData.description = document.getElementById('char-description').value;
+                    }
+
+                    if (index) {
+                        appState.characters[index] = charData;
+                    } else {
+                        appState.characters.push(charData);
+                    }
+                    renderCharacters();
+                    closeCharacterModal();
+                });
+
+                cancelCharBtn.addEventListener('click', closeCharacterModal);
+
+                function openEnvironmentModal(index) {
+                    envForm.reset();
+                    if (index !== null && appState.environments[index]) {
+                        const env = appState.environments[index];
+                        document.getElementById('environment-modal-title').textContent = 'แก้ไขสถานที่';
+                        document.getElementById('env-index-input').value = index;
+                        document.getElementById('env-name-input').value = env.name;
+                        document.getElementById('env-desc-input').value = env.desc;
+                    } else {
+                        document.getElementById('environment-modal-title').textContent = 'เพิ่มสถานที่ใหม่';
+                        document.getElementById('env-index-input').value = '';
+                    }
+
+                    resizeAllTextareas();
+                    envModal.classList.remove('hidden');
+                }
+
+                function closeEnvironmentModal() {
+                    envModal.classList.add('hidden');
+                }
+
+                envForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const index = document.getElementById('env-index-input').value;
+                    const envData = {
+                        id: index ? appState.environments[index].id : Date.now(),
+                        name: document.getElementById('env-name-input').value,
+                        desc: document.getElementById('env-desc-input').value,
+                    };
+
+                    if (index) {
+                        appState.environments[index] = envData;
+                    } else {
+                        appState.environments.push(envData);
+                    }
+                    renderEnvironments();
+                    closeEnvironmentModal();
+                });
+
+                cancelEnvBtn.addEventListener('click', closeEnvironmentModal);
+
+                function formatCharacterForExportText(char) {
+                    let text = `Character Export: ${char.name}\n`;
+                    text += `================================\n\n`;
+                    text += `Name: ${char.name || ''}\n`;
+                    text += `Token: ${char.token || ''}\n`;
+
+                    if (char.characterType === 'non-human') {
+                        text += `Type: ${char.type || ''}\n`;
+                        text += `Description: ${char.description || ''}\n`;
+                    } else {
+                         if (char.details) {
+                             text += `--- ลักษณะโดยรวม ---\n`;
+                             for(const [key, value] of Object.entries(char.details.overall)) {
+                                 if(value) {
+                                     const label = characterFieldLabels.overall[key] || key;
+                                     text += `${label}: ${value}\n`;
+                                 }
+                             }
+                             text += `\n--- เสื้อผ้า เครื่องแต่งกาย ---\n`;
+                             for(const [key, value] of Object.entries(char.details.clothing)) {
+                                 if(value) {
+                                     const label = characterFieldLabels.clothing[key] || key;
+                                     text += `${label}: ${value}\n`;
+                                 }
+                             }
+                             text += `\n--- อุปกรณ์เสริม ---\n`;
+                             for(const [key, value] of Object.entries(char.details.accessories)) {
+                                 if(value) {
+                                     const label = characterFieldLabels.accessories[key] || key;
+                                     text += `${label}: ${value}\n`;
+                                 }
+                             }
+                         }
+                    }
+                    return text;
+                }
+
+                function formatCharacterForThaiPrompt(char) {
+                    const parts = [];
+                    if (char.name) parts.push(`ตัวละคร: ${char.name}`);
+                    const promptParts = formatCharacterForPrompt(char);
+                    if (promptParts) parts.push(promptParts);
+                    return parts.join(', ');
+                }
+
+                function openAssetExportModal(type, index, format = 'text') {
+                    const modal = document.getElementById('text-export-modal');
+                    const titleEl = document.getElementById('text-export-title');
+                    const contentEl = document.getElementById('text-export-content');
+                    let content = '';
+                    let title = '';
+
+                    if (type === 'character') {
+                        const char = appState.characters[index];
+                        if (!char) return;
+
+                        switch (format) {
+                            case 'prompt':
+                                title = `Export Prompt ไทย: ${char.name}`;
+                                content = formatCharacterForThaiPrompt(char);
+                                break;
+                            case 'json':
+                                title = `Export JSON: ${char.name}`;
+                                content = JSON.stringify(char, null, 2);
+                                break;
+                            case 'text':
+                            default:
+                                title = `Export Text: ${char.name}`;
+                                content = formatCharacterForExportText(char);
+                                break;
+                        }
+                    }
+
+                    titleEl.textContent = title;
+                    contentEl.value = content;
+                    modal.classList.remove('hidden');
+                    setTimeout(() => autoResizeTextarea(contentEl), 0);
+                }
+
+                function openEnvironmentPreviewModal(index) {
+                    const env = appState.environments[index];
+                    if (!env) return;
+                    document.getElementById('env-preview-title').textContent = `พรีวิว: ${env.name}`;
+                    document.getElementById('env-preview-name').textContent = env.name;
+                    document.getElementById('env-preview-desc').textContent = env.desc;
+                    envPreviewModal.classList.remove('hidden');
+                }
+
+                function closeEnvironmentPreviewModal() {
+                    envPreviewModal.classList.add('hidden');
+                }
+
+                closeEnvPreviewBtn.addEventListener('click', closeEnvironmentPreviewModal);
+
+                closeTextExportBtn.addEventListener('click', () => textExportModal.classList.add('hidden'));
+
+                copyExportedTextBtn.addEventListener('click', () => {
+                    const content = document.getElementById('text-export-content');
+                    content.select();
+                    document.execCommand('copy');
+                    showMessageModal('คัดลอกสำเร็จ!', 'คัดลอก Text แล้ว!');
+                });
+
+                // Character Selection Modal Logic
+                function openCharacterSelectionModal() {
+                    const availableChars = appState.characters.filter(c => !appState.scene.characters.some(sc => sc.id === c.id));
+                    characterSelectList.innerHTML = '';
+
+                    if (availableChars.length === 0) {
+                        showMessageModal('ไม่สามารถเพิ่มได้', 'ไม่มีตัวละครอื่นในคลัง หรือตัวละครทั้งหมดถูกเพิ่มเข้าฉากแล้ว');
+                        return;
+                    }
+
+                    availableChars.forEach(char => {
+                        const button = document.createElement('button');
+                        button.className = 'w-full text-left p-2 rounded-md hover:bg-gray-100';
+                        button.textContent = char.name;
+                        button.dataset.charId = char.id;
+                        characterSelectList.appendChild(button);
+                    });
+
+                    characterSelectModal.classList.remove('hidden');
+                }
+
+                function closeCharacterSelectionModal() {
+                    characterSelectModal.classList.add('hidden');
+                }
+
+                characterSelectList.addEventListener('click', (e) => {
+                    if (e.target.tagName === 'BUTTON') {
+                        const charId = parseInt(e.target.dataset.charId);
+                        if (!isNaN(charId)) {
+                            appState.scene.characters.push({ id: charId, action: '' });
+                            renderSceneCharacters();
+                            renderDialogueSequence();
+                            generatePrompt();
+                            closeCharacterSelectionModal();
+                        }
+                    }
+                });
+
+                cancelCharSelectBtn.addEventListener('click', closeCharacterSelectionModal);
+
+                // Mode Switching
+                const modeVideoBtn = document.getElementById('mode-video-btn');
+                const modeImageBtn = document.getElementById('mode-image-btn');
+                const aspectRatioSelect = document.getElementById('aspect-ratio-select');
+                const aspectRatioImageSelect = document.getElementById('aspect-ratio-image-select');
+
+                function setMode(newMode) {
+                    appState.project.mode = newMode;
+                    const isVideo = newMode === 'video';
+
+                    modeVideoBtn.classList.toggle('active', isVideo);
+                    modeImageBtn.classList.toggle('active', !isVideo);
+
+                    document.getElementById('dialogue-tab-btn').style.display = isVideo ? 'flex' : 'none';
+                    document.getElementById('action-sequence-divider').style.display = isVideo ? 'block' : 'none';
+                    document.getElementById('action-sequence-section').style.display = isVideo ? 'block' : 'none';
+                    document.getElementById('camera-movement-section').style.display = isVideo ? 'block' : 'none';
+                    document.getElementById('sound-design-section').style.display = isVideo ? 'block' : 'none';
+                    document.getElementById('video-settings-section').style.display = isVideo ? 'grid' : 'none';
+                    document.getElementById('image-settings-section').style.display = isVideo ? 'none' : 'grid';
+
+                    populateSelect('media-type-select', isVideo ? dropdownOptions.mediaTypeVideo : dropdownOptions.mediaTypeImage);
+                    appState.scene.mediaTypeSelect = '';
+                    appState.scene.cameraMovementSelect = '';
+                    appState.scene.cameraMovementInput = '';
+                    appState.scene.soundDesignSelect = '';
+                    appState.scene.soundDesignInput = '';
+
+                    if (isVideo) {
+                        appState.project.aspectRatio = aspectRatioSelect.value;
+                        aspectRatioImageSelect.value = aspectRatioSelect.value;
+                    } else {
+                        appState.project.aspectRatio = aspectRatioImageSelect.value;
+                        aspectRatioSelect.value = aspectRatioImageSelect.value;
+                    }
+
+                    if (!isVideo && document.querySelector('.tab-button[data-tab="tab-dialogue"]').classList.contains('active')) {
+                        document.querySelector('.tab-button[data-tab="tab-core"]').click();
+                    }
+
+                    updateUIFromState();
+                    generatePrompt();
+                }
+
+                modeVideoBtn.addEventListener('click', () => setMode('video'));
+                modeImageBtn.addEventListener('click', () => setMode('image'));
+
+                aspectRatioSelect.addEventListener('change', (e) => {
+                    aspectRatioImageSelect.value = e.target.value;
+                    appState.project.aspectRatio = e.target.value;
+                    generatePrompt();
+                });
+                aspectRatioImageSelect.addEventListener('change', (e) => {
+                    aspectRatioSelect.value = e.target.value;
+                    appState.project.aspectRatio = e.target.value;
+                    generatePrompt();
+                });
+
+                function initializeApp() {
+                    renderCharacterPresets();
+                    // renderProjects is removed
+                    checkForDraft();
+                    updateUIFromState();
+                    updateLensOptions();
+                    setMode(appState.project.mode || 'video');
+                    
+                    // Set default project name for download
+                    projectNameInput.value = 'My_Gemini_Prompt';
+                }
+
+                initializeApp();
+
+            } // End of mainApp
+            const checkFirebaseReady = setInterval(() => {
+                if (window.firebaseReady) {
+                    clearInterval(checkFirebaseReady);
+                    mainApp().catch(error => {
+                        console.error("An error occurred during app initialization:", error);
+                        document.body.innerHTML = `<div class="p-8 text-center text-red-500">เกิดข้อผิดพลาดร้ายแรงขณะเริ่มต้นแอปพลิเคชัน โปรดรีเฟรชหน้าเว็บ</div>`;
+                    });
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
